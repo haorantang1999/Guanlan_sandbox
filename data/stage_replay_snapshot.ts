@@ -110,13 +110,13 @@ export const STAGE_REPLAY_SNAPSHOT: ReplaySnapshot = {
   bill: {
     tokens: 18420,
     computeCost: 0.3684,
-    corpusRoyalty: 0.0553,
-    total: 0.4237,
+    corpusRoyalty: 0.6,
+    total: 0.9684,
     breakdown: [
       { item: '一审·左脑合规审校', tokens: 1680, cost: 0.0336 },
       { item: '二审·右脑 6 蓝军三轮推演', tokens: 14600, cost: 0.292 },
       { item: '三审·红军定调重写与复测', tokens: 2140, cost: 0.0428 },
-      { item: '主流价值语料调用分润', tokens: 4, cost: 0.0553 },
+      { item: '主流价值语料调用分润', tokens: 4, cost: 0.6 },
     ],
   },
 };
@@ -214,13 +214,13 @@ const PRODUCT_RECALL_SNAPSHOT: ReplaySnapshot = {
   bill: {
     tokens: 19240,
     computeCost: 0.3848,
-    corpusRoyalty: 0.0577,
-    total: 0.4425,
+    corpusRoyalty: 0.75,
+    total: 1.1348,
     breakdown: [
       { item: '一审·左脑合规审校', tokens: 1740, cost: 0.0348 },
       { item: '二审·右脑 6 蓝军三轮推演', tokens: 15240, cost: 0.3048 },
       { item: '三审·红军定调重写与复测', tokens: 2260, cost: 0.0452 },
-      { item: '主流价值语料调用分润', tokens: 5, cost: 0.0577 },
+      { item: '主流价值语料调用分润', tokens: 5, cost: 0.75 },
     ],
   },
 };
@@ -318,13 +318,13 @@ const GOV_NOTICE_SNAPSHOT: ReplaySnapshot = {
   bill: {
     tokens: 17680,
     computeCost: 0.3536,
-    corpusRoyalty: 0.053,
-    total: 0.4066,
+    corpusRoyalty: 0.6,
+    total: 0.9536,
     breakdown: [
       { item: '一审·左脑合规审校', tokens: 1620, cost: 0.0324 },
       { item: '二审·右脑 6 蓝军三轮推演', tokens: 13980, cost: 0.2796 },
       { item: '三审·红军定调重写与复测', tokens: 2080, cost: 0.0416 },
-      { item: '主流价值语料调用分润', tokens: 4, cost: 0.053 },
+      { item: '主流价值语料调用分润', tokens: 4, cost: 0.6 },
     ],
   },
 };

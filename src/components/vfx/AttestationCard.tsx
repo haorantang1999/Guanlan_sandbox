@@ -3,48 +3,42 @@
 // 视效组件⑦（新增）：人民链三审三校可信存证证书 + 一键 ECDSA 验签 + 词元电表明细 + 报告导出
 
 import { useState } from 'react';
-import type { AttestationReceipt, TokenBill } from '@/types/sandbox';
+import type { AttestationReceipt, TokenBill, VerifyResult } from '@/types/sandbox';
 
 interface Props {
   receipt: AttestationReceipt;
   bill: TokenBill | null;
+  onVerify: () => Promise<VerifyResult>;
   onExportMarkdown: () => void;
   onExportJson: () => void;
 }
 
 interface VerifyState {
   loading: boolean;
-  valid?: boolean;
-  detail?: string;
+  result?: VerifyResult;
+  error?: string;
 }
 
-export default function AttestationCard({
-  receipt,
-  bill,
-  onExportMarkdown,
-  onExportJson,
-}: Props) {
+const METER_SOURCE_LABEL: Record<NonNullable<TokenBill['meterSource']>, string> = {
+  signed_ticket: '✓ 服务端签名计量票据复核',
+  client_reported: '⚠ 客户端自报用量（未经票据复核）',
+  replay_snapshot: '路演快照计量（预录制）',
+};
+
+export default function AttestationCard({ receipt, bill, onVerify, onExportMarkdown, onExportJson }: Props) {
   const [verifyState, setVerifyState] = useState<VerifyState>({ loading: false });
 
   const handleVerify = async () => {
     setVerifyState({ loading: true });
     try {
-      const res = await fetch('/api/attest/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ receipt }),
-      });
-      const data = await res.json();
-      if (data.error) throw new Error(data.error);
-      setVerifyState({ loading: false, valid: Boolean(data.valid), detail: data.detail });
+      setVerifyState({ loading: false, result: await onVerify() });
     } catch (e) {
-      setVerifyState({
-        loading: false,
-        valid: false,
-        detail: e instanceof Error ? e.message : '验签请求失败',
-      });
+      setVerifyState({ loading: false, error: e instanceof Error ? e.message : '验签请求失败' });
     }
   };
+  const vr = verifyState.result;
+  const verifyOk = Boolean(vr?.valid);
+  const verifyDetail = vr?.detail ?? verifyState.error;
 
   return (
     <div className="rounded-xl border border-emerald-500/30 bg-slate-950/90 p-5 space-y-5">
@@ -54,7 +48,10 @@ export default function AttestationCard({
             <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/40">
               人民链 · 三审三校可信存证
             </span>
-            <span className="text-[11px] text-slate-500">单机 Crypto 模拟 · 已预留人民链 OpenAPI</span>
+            <span className="text-[11px] text-slate-500">
+              单机 Crypto 架构级模拟 · 非真实上链 · 已预留人民链 OpenAPI
+              {receipt.keyId ? ` · 平台密钥 ${receipt.keyId}` : ' · 预录制快照'}
+            </span>
           </div>
           <h2 className="text-base font-bold text-slate-100 mt-1">
             AI 决策全链路哈希存证回执与词元电表账单
@@ -88,16 +85,44 @@ export default function AttestationCard({
       </div>
 
       {/* 验签结果条 */}
-      {verifyState.detail && (
+      {verifyDetail && (
         <div
-          className={`rounded-lg px-3.5 py-2.5 text-xs border flex items-center gap-2 ${
-            verifyState.valid
+          className={`rounded-lg px-3.5 py-2.5 text-xs border space-y-1.5 ${
+            verifyOk
               ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
               : 'bg-rose-950/60 border-rose-500/40 text-rose-300'
           }`}
         >
-          <span className="font-bold">{verifyState.valid ? '✓ 校验通过' : '✕ 校验异常'}</span>
-          <span>{verifyState.detail}</span>
+          <div className="flex items-center gap-2">
+            <span className="font-bold">{verifyOk ? '✓ 校验通过' : '✕ 校验异常'}</span>
+            <span>{verifyDetail}</span>
+          </div>
+          {vr && (
+            <div className="flex flex-wrap gap-1.5 text-[10px] font-mono">
+              {(
+                [
+                  ['Merkle', vr.merkleValid],
+                  ['TxHash', vr.txValid],
+                  ['ECDSA', vr.signatureValid],
+                  ['平台签发', vr.trustedSigner],
+                  ['原文复算', vr.contentValid],
+                ] as const
+              ).map(([k, v]) => (
+                <span
+                  key={k}
+                  className={`px-1.5 py-0.5 rounded border ${
+                    v === null
+                      ? 'border-slate-600 text-slate-400'
+                      : v
+                        ? 'border-emerald-500/40 text-emerald-300'
+                        : 'border-rose-500/40 text-rose-300'
+                  }`}
+                >
+                  {k}:{v === null ? '未提供' : v ? 'OK' : 'ERR'}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -176,6 +201,9 @@ export default function AttestationCard({
               <span>总消耗词元：{bill.tokens.toLocaleString()}</span>
               <span>算力 ¥{bill.computeCost.toFixed(4)} + 语料分润 ¥{bill.corpusRoyalty.toFixed(4)}</span>
             </div>
+            {bill.meterSource && (
+              <div className="text-[11px] text-slate-400">计量来源：{METER_SOURCE_LABEL[bill.meterSource]}</div>
+            )}
           </div>
         )}
       </div>

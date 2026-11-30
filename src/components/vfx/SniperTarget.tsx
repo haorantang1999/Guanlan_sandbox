@@ -4,6 +4,7 @@
 // 升级：新增严重级别统计、中文类别标签、规则/LLM 来源标注、溯源 refIds 及「一键采纳替换」
 
 import { motion } from 'framer-motion';
+import { extractReplacement } from '@/lib/audit/tabooScanner';
 import type { AuditIssue, AuditResult } from '@/types/sandbox';
 
 interface Props {
@@ -145,7 +146,7 @@ export default function SniperTarget({ audit, onApplySuggestion }: Props) {
                       ))}
                     </div>
 
-                    {onApplySuggestion && iss.quote && (
+                    {onApplySuggestion && iss.quote && extractReplacement(iss.quote, iss.suggestion) && (
                       <button
                         type="button"
                         onClick={() => onApplySuggestion(iss.quote, iss.suggestion)}

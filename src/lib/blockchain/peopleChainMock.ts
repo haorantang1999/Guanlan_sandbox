@@ -1,17 +1,25 @@
-// 危机公关红蓝对抗推演沙盘 — 人民链三审三校存证 + 本地 ECDSA 验签 + 词元电表
-// 依据：《危机公关红蓝对抗推演沙盘.md》§三.3/.4 + §四「peopleChainMock.ts」
-// 说明：使用 Node.js 原生 crypto 实现三叶 Merkle 树（一审合规 / 二审压测 / 三审定稿）
-//       与 prime256v1 ECDSA 签名及独立验签；架构层预留「人民链 OpenAPI」对接接口。
+// 危机公关红蓝对抗推演沙盘 — 人民链三审三校存证（架构级模拟）+ ECDSA 验签
+// 依据：PRD §1.3-4「一审 Hash → 二审 Hash → 三审签名 Hash，Merkle Root + TxHash」
+//
+// v2 升级要点（相对旧版）：
+//   1. 内容绑定：叶子哈希由服务端对「事实清单 + 初稿 + 审校结果 / 推演全量 / V2 稿」规范化序列化后计算，
+//      而非对前端传来的任意字符串求哈希 —— 回执真正绑定了「审的是哪份稿」。
+//   2. 平台签发密钥：进程级持久密钥（可由 ATTEST_PRIVATE_KEY_PEM 注入），不再每次随机生成一次性密钥，
+//      验签时可识别「是否本平台签发」，堵住「自带公钥即可伪造回执」的漏洞。
+//   3. 签名覆盖 Merkle Root + 签发人 + 时间戳 + 密钥指纹，签发人/时间戳不可被篡改。
+//   4. 验签可选携带原文，复算内容哈希（防篡改校验的本义）。
+// 诚信声明：本模块为单机 crypto 模拟，非真实上链；attestViaPeopleChain 为预留对接点。
 
-import crypto from 'crypto';
-import type { AttestationReceipt, TokenBill } from '../../types/sandbox';
+import crypto, { type KeyObject } from 'crypto';
+import { canonicalJSON } from './canonical';
+import type { AttestationPayload, AttestationReceipt, VerifyResult } from '../../types/sandbox';
 
 /** SHA-256 哈希 */
 export function sha256(data: string): string {
   return crypto.createHash('sha256').update(data, 'utf8').digest('hex');
 }
 
-/** 计算 Merkle 根（叶子为各审校环节哈希） */
+/** 计算 Merkle 根（叶子为各审校环节哈希；奇数层复制末位） */
 export function computeMerkleRoot(leaves: string[]): string {
   if (leaves.length === 0) return sha256('');
   let layer = leaves.map((l) => sha256(l));
@@ -27,171 +35,191 @@ export function computeMerkleRoot(leaves: string[]): string {
   return layer[0];
 }
 
-/**
- * 生成 ECDSA 签名（prime256v1 + SHA-256）。
- * 返回 signature (hex) 与 publicKey (SPKI PEM)，支持独立密码学验签。
- */
-export function sign(data: string): { signature: string; publicKey: string } {
-  const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', {
-    namedCurve: 'prime256v1',
-  });
-  const signer = crypto.createSign('sha256');
-  signer.update(data, 'utf8');
-  const signature = signer.sign(privateKey, 'hex');
-  return {
-    signature,
-    publicKey: publicKey.export({ type: 'spki', format: 'pem' }).toString(),
-  };
+// ---------- 平台签发密钥 ----------
+
+interface PlatformKey {
+  privateKey: KeyObject;
+  publicKeyPem: string;
+  keyId: string;
 }
 
-/** 生成模拟 TxHash（人民链格式：pxl_ + 哈希前缀） */
+const KEY_SLOT = '__guanlanAttestKey__';
+
+function keyIdOf(publicKey: KeyObject): string {
+  const der = publicKey.export({ type: 'spki', format: 'der' });
+  return crypto.createHash('sha256').update(der).digest('hex').slice(0, 16);
+}
+
+/**
+ * 获取平台签发密钥：优先读取环境变量 ATTEST_PRIVATE_KEY_PEM（PKCS#8 PEM，换行可写作 \n），
+ * 否则在进程内生成一次并缓存（挂在 globalThis 上，开发态热更新不丢失）。
+ */
+export function getPlatformKey(): PlatformKey {
+  const g = globalThis as unknown as Record<string, PlatformKey | undefined>;
+  const cached = g[KEY_SLOT];
+  if (cached) return cached;
+
+  const pem = process.env.ATTEST_PRIVATE_KEY_PEM?.replace(/\\n/g, '\n').trim();
+  const privateKey = pem
+    ? crypto.createPrivateKey(pem)
+    : crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' }).privateKey;
+  const publicKey = crypto.createPublicKey(privateKey);
+  const key: PlatformKey = {
+    privateKey,
+    publicKeyPem: publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+    keyId: keyIdOf(publicKey),
+  };
+  g[KEY_SLOT] = key;
+  return key;
+}
+
+// ---------- 叶子哈希（内容绑定） ----------
+
+function omitKeys<T extends object>(obj: T, keys: string[]): Partial<T> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(obj)) if (!keys.includes(k)) out[k] = v;
+  return out as Partial<T>;
+}
+
+/** 按三审原文计算叶子哈希（计量票据属结算元数据，不纳入内容哈希） */
+export function computeLeafHashes(payload: AttestationPayload): {
+  auditHash: string;
+  simulationHash: string;
+  rewriteHash?: string;
+} {
+  const auditHash = sha256(
+    canonicalJSON({
+      facts: payload.audit.facts,
+      draft: payload.audit.draft,
+      result: omitKeys(payload.audit.result, ['usageTicket']),
+    }),
+  );
+  const simulationHash = sha256(canonicalJSON(payload.simulation));
+  const rewriteHash = payload.rewrite
+    ? sha256(canonicalJSON(omitKeys(payload.rewrite, ['usageTicket'])))
+    : undefined;
+  return { auditHash, simulationHash, ...(rewriteHash ? { rewriteHash } : {}) };
+}
+
+function leavesOf(r: Pick<AttestationReceipt, 'auditHash' | 'simulationHash' | 'rewriteHash'>): string[] {
+  return r.rewriteHash ? [r.auditHash, r.simulationHash, r.rewriteHash] : [r.auditHash, r.simulationHash];
+}
+
+/** v2 签名消息：覆盖 Merkle Root + 签发人 + 时间戳 + 密钥指纹 */
+function signingMessageV2(r: Pick<AttestationReceipt, 'merkleRoot' | 'signer' | 'timestamp' | 'keyId'>): string {
+  return canonicalJSON({
+    schema: 'guanlan.attest.v2',
+    merkleRoot: r.merkleRoot,
+    signer: r.signer,
+    timestamp: r.timestamp,
+    keyId: r.keyId ?? '',
+  });
+}
+
+/** 旧版 TxHash（仅由 Merkle Root 派生，用于兼容预录制快照） */
 export function mockTxHash(merkleRoot: string): string {
   return `pxl_${sha256(merkleRoot).slice(0, 40)}`;
 }
 
-/** 三审三校存证回执生成（Step4 核心：纳入一审合规、二审压测、三审重写定稿） */
+/** v2 TxHash：同一内容在不同时间/签发人下存证得到不同交易 */
+function mockTxHashV2(merkleRoot: string, signatureHash: string): string {
+  return `pxl_${sha256(`${merkleRoot}:${signatureHash}`).slice(0, 40)}`;
+}
+
+/** 三审三校存证回执生成（Step4 核心） */
 export function generateAttestation(
-  auditResultJson: string,
-  simulationReportJson: string,
+  payload: AttestationPayload,
   signerName: string,
-  rewriteResultJson?: string,
+  now: Date = new Date(),
 ): AttestationReceipt {
-  const auditHash = sha256(auditResultJson);
-  const simulationHash = sha256(simulationReportJson);
-  const rewriteHash = rewriteResultJson ? sha256(rewriteResultJson) : undefined;
-  const leaves = rewriteHash ? [auditHash, simulationHash, rewriteHash] : [auditHash, simulationHash];
-  const merkleRoot = computeMerkleRoot(leaves);
-  const { signature, publicKey } = sign(merkleRoot);
+  const key = getPlatformKey();
+  const leaves = computeLeafHashes(payload);
+  const merkleRoot = computeMerkleRoot(leavesOf(leaves));
+  const timestamp = now.toISOString();
+  const signer = signerName.trim() || '企业公关签发人';
+
+  const message = signingMessageV2({ merkleRoot, signer, timestamp, keyId: key.keyId });
+  const signature = crypto.createSign('sha256').update(message, 'utf8').sign(key.privateKey, 'hex');
   const signatureHash = sha256(signature);
-  const txHash = mockTxHash(merkleRoot);
 
   return {
-    auditHash,
-    simulationHash,
-    ...(rewriteHash ? { rewriteHash } : {}),
+    version: 2,
+    ...leaves,
     signatureHash,
     signature,
-    publicKey,
+    publicKey: key.publicKeyPem,
+    keyId: key.keyId,
     merkleRoot,
-    txHash,
-    timestamp: new Date().toISOString(),
-    signer: signerName,
-    verified: true,
+    txHash: mockTxHashV2(merkleRoot, signatureHash),
+    timestamp,
+    signer,
   };
 }
 
-/** 独立密码学验签：校验 Merkle Root 一致性、TxHash 一致性与 ECDSA 签名有效性 */
-export function verifyAttestation(receipt: AttestationReceipt): {
-  valid: boolean;
-  merkleValid: boolean;
-  txValid: boolean;
-  signatureValid: boolean;
-  detail: string;
-} {
-  const leaves = receipt.rewriteHash
-    ? [receipt.auditHash, receipt.simulationHash, receipt.rewriteHash]
-    : [receipt.auditHash, receipt.simulationHash];
-  const expectedRoot = computeMerkleRoot(leaves);
-  const merkleValid = expectedRoot === receipt.merkleRoot;
-  const txValid = mockTxHash(receipt.merkleRoot) === receipt.txHash;
+/** 独立密码学验签：Merkle 一致性 + TxHash 一致性 + ECDSA 签名 + 签发方可信度 +（可选）原文复算 */
+export function verifyAttestation(receipt: AttestationReceipt, payload?: AttestationPayload): VerifyResult {
+  const isV2 = receipt.version === 2;
+  const merkleValid = computeMerkleRoot(leavesOf(receipt)) === receipt.merkleRoot;
+  const txValid = isV2
+    ? mockTxHashV2(receipt.merkleRoot, receipt.signatureHash) === receipt.txHash
+    : mockTxHash(receipt.merkleRoot) === receipt.txHash;
 
   let signatureValid = false;
-  if (receipt.signature && receipt.publicKey) {
+  let trustedSigner = false;
+  const hasSignature = Boolean(receipt.signature && receipt.publicKey);
+
+  if (hasSignature) {
     try {
-      const verifier = crypto.createVerify('sha256');
-      verifier.update(receipt.merkleRoot, 'utf8');
+      const message = isV2 ? signingMessageV2(receipt) : receipt.merkleRoot;
+      const pub = crypto.createPublicKey(receipt.publicKey as string);
       signatureValid =
-        verifier.verify(receipt.publicKey, receipt.signature, 'hex') &&
-        sha256(receipt.signature) === receipt.signatureHash;
+        crypto.createVerify('sha256').update(message, 'utf8').verify(pub, receipt.signature as string, 'hex') &&
+        sha256(receipt.signature as string) === receipt.signatureHash &&
+        (!isV2 || keyIdOf(pub) === receipt.keyId);
+      trustedSigner = signatureValid && keyIdOf(pub) === getPlatformKey().keyId;
     } catch {
       signatureValid = false;
     }
   } else {
-    // 预录制静态快照（无动态私钥）仅校验哈希链完整性
-    signatureValid = Boolean(receipt.signatureHash && receipt.signatureHash.length === 64);
+    // 预录制静态快照（无签名材料）仅校验哈希链完整性
+    signatureValid = /^[a-f0-9]{64}$/.test(receipt.signatureHash);
   }
 
-  const valid = merkleValid && txValid && signatureValid;
-  const detail = valid
-    ? receipt.signature && receipt.publicKey
-      ? 'Merkle 三审哈希树 + ECDSA (prime256v1) 签发人签名全部校验通过'
-      : 'Merkle 哈希链与 TxHash 完整性校验通过（预录制快照）'
-    : `校验失败：Merkle=${merkleValid ? 'OK' : 'ERR'}，TxHash=${txValid ? 'OK' : 'ERR'}，Signature=${signatureValid ? 'OK' : 'ERR'}`;
+  let contentValid: boolean | null = null;
+  if (payload) {
+    const recomputed = computeLeafHashes(payload);
+    contentValid =
+      recomputed.auditHash === receipt.auditHash &&
+      recomputed.simulationHash === receipt.simulationHash &&
+      (recomputed.rewriteHash ?? null) === (receipt.rewriteHash ?? null);
+  }
 
-  return { valid, merkleValid, txValid, signatureValid, detail };
+  const valid = merkleValid && txValid && signatureValid && contentValid !== false;
+
+  let detail: string;
+  if (!valid) {
+    detail = `校验失败：Merkle=${merkleValid ? 'OK' : 'ERR'}，TxHash=${txValid ? 'OK' : 'ERR'}，签名=${
+      signatureValid ? 'OK' : 'ERR'
+    }${contentValid === false ? '，原文哈希=不一致（内容已被篡改）' : ''}`;
+  } else if (!hasSignature) {
+    detail = 'Merkle 哈希链与 TxHash 完整性校验通过（预录制快照，无签名材料）';
+  } else {
+    detail = [
+      'Merkle 三审哈希树 + ECDSA(prime256v1) 签名校验通过',
+      contentValid ? '原文复算哈希一致' : null,
+      trustedSigner ? '签发方为本平台密钥' : '⚠️ 签名有效但非本平台当前密钥签发（可能来自重启前进程或外部）',
+    ]
+      .filter(Boolean)
+      .join('；');
+  }
+
+  return { valid, merkleValid, txValid, signatureValid, trustedSigner, contentValid, detail };
 }
 
 /**
  * 人民链 OpenAPI 对接接口（预留，未实现）。
  * 实际对接需以人民数据官方接口文档为准，此函数仅定义标准签名。
  */
-export async function attestViaPeopleChain(
-  _payload: string,
-  _openApiKey: string,
-): Promise<{ txHash: string }> {
+export async function attestViaPeopleChain(_payload: string, _openApiKey: string): Promise<{ txHash: string }> {
   throw new Error('人民链 OpenAPI 尚未接入，请以官方接口文档为准');
-}
-
-// ---------- 词元电表 ----------
-
-export interface TokenBillInput {
-  tokens: number;
-  /** 每千词元算力单价（元），文档示例约 ¥0.02/千词元 */
-  computePricePer1k?: number;
-  /** 语料分润比例 */
-  corpusRoyaltyRate?: number;
-  corpusHits: number;
-  /** 可选：分阶段词元明细 */
-  stageUsage?: { audit?: number; simulate?: number; rewrite?: number };
-}
-
-/** 词元电表账单计算（Step4 输出） */
-export function calcTokenBill(input: TokenBillInput): TokenBill {
-  const computePricePer1k = input.computePricePer1k ?? 0.02;
-  const corpusRoyaltyRate = input.corpusRoyaltyRate ?? 0.15;
-  const totalTokens = Math.max(0, Math.round(input.tokens));
-  const computeCost = Number(((totalTokens / 1000) * computePricePer1k).toFixed(4));
-  const corpusRoyalty = Number((computeCost * corpusRoyaltyRate).toFixed(4));
-
-  const breakdown: { item: string; tokens: number; cost: number }[] = [];
-  if (input.stageUsage) {
-    const { audit = 0, simulate = 0, rewrite = 0 } = input.stageUsage;
-    if (audit > 0) {
-      breakdown.push({
-        item: '一审·左脑合规审校',
-        tokens: audit,
-        cost: Number(((audit / 1000) * computePricePer1k).toFixed(4)),
-      });
-    }
-    if (simulate > 0) {
-      breakdown.push({
-        item: '二审·右脑 6 蓝军三轮推演',
-        tokens: simulate,
-        cost: Number(((simulate / 1000) * computePricePer1k).toFixed(4)),
-      });
-    }
-    if (rewrite > 0) {
-      breakdown.push({
-        item: '三审·红军定调重写与复测',
-        tokens: rewrite,
-        cost: Number(((rewrite / 1000) * computePricePer1k).toFixed(4)),
-      });
-    }
-  }
-  if (breakdown.length === 0) {
-    breakdown.push({ item: '算力（词元推理）', tokens: totalTokens, cost: computeCost });
-  }
-  breakdown.push({
-    item: '主流价值语料调用分润',
-    tokens: input.corpusHits,
-    cost: corpusRoyalty,
-  });
-
-  return {
-    tokens: totalTokens,
-    computeCost,
-    corpusRoyalty,
-    total: Number((computeCost + corpusRoyalty).toFixed(4)),
-    breakdown,
-  };
 }

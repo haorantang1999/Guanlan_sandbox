@@ -5,6 +5,7 @@ import type {
   AuditResult,
   BrawlComment,
   DraftInput,
+  DraftVersion,
   FactItem,
   InjectEvent,
   RewriteResult,
@@ -24,6 +25,8 @@ export interface ExportReportInput {
   rewrite: RewriteResult | null;
   receipt: AttestationReceipt | null;
   bill: TokenBill | null;
+  /** 被 V2 取代的历史版本（二次入沙盘复测） */
+  draftHistory?: DraftVersion[];
 }
 
 export function buildMarkdownReport(data: ExportReportInput): string {
@@ -47,11 +50,25 @@ export function buildMarkdownReport(data: ExportReportInput): string {
   }
   lines.push('');
 
-  lines.push('## 二、拟发布声明初稿（V1）');
+  lines.push('## 二、拟发布声明（当前版本）');
   lines.push(`**标题**：${data.draft?.title || '（未命名）'}`);
   lines.push('');
   lines.push(`> ${(data.draft?.body || '（空）').replace(/\n/g, '\n> ')}`);
   lines.push('');
+
+  if (data.draftHistory?.length) {
+    lines.push('### 版本演进（二次入沙盘复测）');
+    for (const v of data.draftHistory) {
+      lines.push(
+        `- **V${v.version}**「${v.draft.title || '未命名'}」终局爆雷率：${v.finalBlastRate === null ? '未推演' : `${v.finalBlastRate}%`}`,
+      );
+    }
+    const last = data.telemetry[data.telemetry.length - 1];
+    if (last?.round === 'r3_24h') {
+      lines.push(`- **V${data.draftHistory.length + 1}（当前）** 终局爆雷率：${last.blastRate}%`);
+    }
+    lines.push('');
+  }
 
   if (data.audit) {
     lines.push('## 三、一审·左脑合规审校结果');
@@ -122,10 +139,13 @@ export function buildMarkdownReport(data: ExportReportInput): string {
     lines.push(`- **Merkle Root**：\`${data.receipt.merkleRoot}\``);
     lines.push(`- **模拟 TxHash**：\`${data.receipt.txHash}\``);
     lines.push(`- **签发人**：${data.receipt.signer}（${data.receipt.timestamp}）`);
+    if (data.receipt.keyId) lines.push(`- **平台签发密钥指纹**：\`${data.receipt.keyId}\``);
+    lines.push('- **说明**：单机 crypto 架构级模拟存证，非真实上链，不具备司法存证效力');
     if (data.bill) {
       lines.push(
         `- **词元电表总额**：¥${data.bill.total.toFixed(4)}（共 ${data.bill.tokens} 词元，算力 ¥${data.bill.computeCost.toFixed(4)} + 语料分润 ¥${data.bill.corpusRoyalty.toFixed(4)}）`,
       );
+      if (data.bill.meterSource) lines.push(`- **计量来源**：${data.bill.meterSource}`);
     }
     lines.push('');
   }

@@ -14,6 +14,7 @@ import type {
   RoundTelemetry,
   SandboxPhase,
   TokenBill,
+  TokenUsageTracker,
 } from '@/types/sandbox';
 
 /** 完整的一次推演快照（覆盖四步闭环的全部结果） */
@@ -63,6 +64,13 @@ export function recordSnapshot(input: {
 
 const ROUND_ORDER: RoundId[] = ['r1_1h', 'r2_6h', 'r3_24h'];
 
+/** 从快照推导分阶段词元（供回放时顶栏电表同步跳动 + 存证结算） */
+export function snapshotStageUsage(snapshot: ReplaySnapshot): TokenUsageTracker {
+  const audit = snapshot.audit.usageTokens ?? 0;
+  const rewrite = snapshot.rewrite.usageTokens ?? 0;
+  return { audit, rewrite, simulate: Math.max(0, snapshot.bill.tokens - audit - rewrite) };
+}
+
 /** 回放快照：按回合交错灌入 store（高度还原真实 SSE 流式节奏，支持 AbortSignal 中止） */
 export async function replaySnapshot(
   snapshot: ReplaySnapshot,
@@ -77,16 +85,25 @@ export async function replaySnapshot(
     setBill: (b: TokenBill) => void;
     setPhase: (p: SandboxPhase) => void;
     setStreaming?: (s: string) => void;
+    setStageUsage?: (stage: keyof TokenUsageTracker, tokens: number) => void;
+    /** 模拟推演完成（回放数据即视为「当前输入」的推演结果） */
+    onSimulationComplete?: () => void;
   },
   opts: {
     delayMs?: number;
     signal?: AbortSignal;
     injectEvents?: InjectEvent[];
+    /**
+     * 可选：用回放后的实际展示数据现场生成存证（本地 API，无外网依赖）。
+     * 返回 null 或抛错时回退到快照内预录制回执。
+     */
+    attest?: () => Promise<{ receipt: AttestationReceipt; bill: TokenBill } | null>;
   } = {},
 ): Promise<boolean> {
   const delayMs = opts.delayMs ?? 380;
   const signal = opts.signal;
   const injectEvents = opts.injectEvents ?? [];
+  const usage = snapshotStageUsage(snapshot);
 
   const sleep = (ms: number) =>
     new Promise<boolean>((resolve) => {
@@ -112,6 +129,7 @@ export async function replaySnapshot(
   handlers.setPhase('audit');
   handlers.setStreaming?.('Step 1/4 左脑合规审校：比对事实清单与雷区词典…');
   handlers.setAudit(snapshot.audit);
+  handlers.setStageUsage?.('audit', usage.audit);
   if (!(await sleep(delayMs * 1.8))) return false;
 
   // 阶段3：按回合交错回放评论 + 遥测
@@ -153,9 +171,11 @@ export async function replaySnapshot(
             }
           : {}),
       });
+      handlers.setStageUsage?.('simulate', Math.round((usage.simulate * (ROUND_ORDER.indexOf(rId) + 1)) / ROUND_ORDER.length));
       if (!(await sleep(delayMs * 1.1))) return false;
     }
   }
+  handlers.onSimulationComplete?.();
 
   // 阶段4：红军重写
   handlers.setPhase('rewriting');
@@ -167,13 +187,21 @@ export async function replaySnapshot(
     ...snapshot.rewrite,
     blastRateBefore: Math.min(98, finalBlastBefore),
   });
+  handlers.setStageUsage?.('rewrite', usage.rewrite);
   if (!(await sleep(delayMs * 1.8))) return false;
 
   // 阶段5：人民链三审三校存证 + 词元电表
   handlers.setPhase('attested');
   handlers.setStreaming?.('Step 4/4 生成人民链三审三校 Merkle 存证与词元电表账单…');
-  handlers.setReceipt(snapshot.receipt);
-  handlers.setBill(snapshot.bill);
+  let attested: { receipt: AttestationReceipt; bill: TokenBill } | null = null;
+  try {
+    attested = (await opts.attest?.()) ?? null;
+  } catch {
+    attested = null; // 本地存证接口不可用时回退到预录制回执，保证路演不中断
+  }
+  if (signal?.aborted) return false;
+  handlers.setReceipt(attested?.receipt ?? snapshot.receipt);
+  handlers.setBill(attested?.bill ?? { ...snapshot.bill, meterSource: 'replay_snapshot' });
   handlers.setStreaming?.('');
   return true;
 }

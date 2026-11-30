@@ -1,6 +1,6 @@
-// 冒烟测试 & 静态语法/逻辑回归校验（不依赖 LLM key 与 npm install）
+// 冒烟测试（零依赖，无需 npm install / LLM key）：快速自检数据文件与快照哈希链
 // 运行：node scripts/smoke.mjs
-// 覆盖：三审 Merkle 树、ECDSA 签名与验签、词元电表、语料库与雷区词典、三套快照哈希完整性
+// 注意：完整的单元测试（直接测试 src 源码而非复刻算法）请运行 `npm test`（vitest）。
 
 import crypto from 'crypto';
 import { readFileSync } from 'fs';
@@ -57,16 +57,17 @@ assert(merkleRoot([auditHash, simHash, rewriteHash]) === root3, '三叶 Merkle �
 assert(txHash.startsWith('pxl_') && txHash.length === 44, `人民链 TxHash 格式合法 (${txHash.slice(0, 16)}…)`);
 assert(verified === true, 'prime256v1 ECDSA 独立验签通过');
 
-// 2. 词元电表（含分阶段明细）
+// 2. 词元电表（与 src/lib/billing/tokenMeter.ts 口径一致：¥0.02/千词元 + ¥0.15/条语料）
 console.log('\n=== 2. 词元电表分阶段计费 ===');
-function calcBill(tokens, computePricePer1k = 0.02, corpusRoyaltyRate = 0.15) {
+function calcBill(tokens, corpusHits, computePricePer1k = 0.02, royaltyPerHit = 0.15) {
   const computeCost = Number(((tokens / 1000) * computePricePer1k).toFixed(4));
-  const corpusRoyalty = Number((computeCost * corpusRoyaltyRate).toFixed(4));
+  const corpusRoyalty = Number((corpusHits * royaltyPerHit).toFixed(4));
   return { tokens, computeCost, corpusRoyalty, total: Number((computeCost + corpusRoyalty).toFixed(4)) };
 }
-const bill = calcBill(18420);
+const bill = calcBill(18420, 4);
 assert(Math.abs(bill.computeCost - 0.3684) < 0.0001, `算力成本精确计算 (¥${bill.computeCost})`);
-assert(Math.abs(bill.total - 0.4237) < 0.0001, `总费用含语料分润精确计算 (¥${bill.total})`);
+assert(Math.abs(bill.corpusRoyalty - 0.6) < 0.0001, `语料分润与 PRD 示例一致 (¥${bill.corpusRoyalty})`);
+assert(Math.abs(bill.total - 0.9684) < 0.0001, `总费用含语料分润精确计算 (¥${bill.total})`);
 
 // 3. 语料库 JSON 合法性
 console.log('\n=== 3. 主流价值语料库 ===');

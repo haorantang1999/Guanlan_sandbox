@@ -1,3 +1,5 @@
+> ⚠️ 本报告为上一轮升级记录，已被 [ARCHITECTURE_REVIEW.md](./ARCHITECTURE_REVIEW.md)（2026-11-30 架构评审）取代；其中「typecheck 通过」「词元分润计费」等结论已更正。
+
 # 观澜沙盘（guanlan-sandbox）BUG Review 与项目/前端能力升级报告
 
 > **审查对象**：`guanlan-sandbox`（危机公关「红蓝对抗」推演沙盘 · Next.js 15 + React 19 + TailwindCSS 3.4 + Framer Motion 11 + Zustand 5 + Zod 3）

@@ -1,37 +1,22 @@
-// Step4 辅助 API — 人民链三审三校存证独立密码学验签
+// Step4 辅助 API — 人民链三审三校存证独立密码学验签（可选携带原文复算内容哈希）
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
+import { VerifyRequestSchema } from '@/lib/contracts/api';
 import { verifyAttestation } from '@/lib/blockchain/peopleChainMock';
-import type { AttestationReceipt } from '@/types/sandbox';
+import { internalError, parseBody } from '@/lib/server/http';
+import type { AttestationPayload, AttestationReceipt } from '@/types/sandbox';
 
 export const runtime = 'nodejs';
-
-const VerifySchema = z.object({
-  receipt: z.object({
-    auditHash: z.string().min(1),
-    simulationHash: z.string().min(1),
-    rewriteHash: z.string().optional(),
-    signatureHash: z.string().min(1),
-    signature: z.string().optional(),
-    publicKey: z.string().optional(),
-    merkleRoot: z.string().min(1),
-    txHash: z.string().min(1),
-    timestamp: z.string(),
-    signer: z.string(),
-  }),
-});
+export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
+  const parsed = await parseBody(req, VerifyRequestSchema);
+  if (!parsed.ok) return parsed.response;
   try {
-    const rawBody = await req.json();
-    const parsed = VerifySchema.safeParse(rawBody);
-    if (!parsed.success) {
-      return NextResponse.json({ error: '存证回执格式不完整' }, { status: 400 });
-    }
-    const result = verifyAttestation(parsed.data.receipt as AttestationReceipt);
-    return NextResponse.json(result);
+    const { receipt, payload } = parsed.data;
+    return NextResponse.json(
+      verifyAttestation(receipt as AttestationReceipt, payload as AttestationPayload | undefined),
+    );
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    return NextResponse.json({ error: `验签失败: ${msg.slice(0, 200)}` }, { status: 500 });
+    return internalError('attest/verify', e, '验签失败');
   }
 }

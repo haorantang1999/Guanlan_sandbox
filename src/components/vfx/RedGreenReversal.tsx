@@ -11,9 +11,13 @@ import type { RewriteResult } from '@/types/sandbox';
 interface Props {
   rewrite: RewriteResult;
   originalDraftBody?: string;
+  /** 采纳 V2 并二次入沙盘复测 */
+  onAdoptAndRetest?: () => void;
+  /** 复测不可用时的原因（存在则禁用按钮） */
+  retestDisabledReason?: string;
 }
 
-export default function RedGreenReversal({ rewrite, originalDraftBody }: Props) {
+export default function RedGreenReversal({ rewrite, originalDraftBody, onAdoptAndRetest, retestDisabledReason }: Props) {
   const [copied, setCopied] = useState(false);
 
   const hasMetrics =
@@ -80,7 +84,7 @@ export default function RedGreenReversal({ rewrite, originalDraftBody }: Props) 
               )}
             </motion.div>
             <div className="text-center">
-              <div className="text-[11px] text-slate-500">V2 复测</div>
+              <div className="text-[11px] text-slate-500">V2 预估（复核官）</div>
               <motion.div
                 className="text-3xl font-black tabular-nums"
                 style={{ color: reversed ? '#22c55e' : '#f59e0b' }}
@@ -122,6 +126,17 @@ export default function RedGreenReversal({ rewrite, originalDraftBody }: Props) 
             <span className="text-xs font-semibold text-emerald-400">V2 红军定调稿（推荐发布）</span>
             <div className="flex items-center gap-2">
               <span className="text-[11px] text-slate-400 tabular-nums">{rewrite.body.length} 字</span>
+              {onAdoptAndRetest && (
+                <button
+                  type="button"
+                  onClick={onAdoptAndRetest}
+                  disabled={Boolean(retestDisabledReason)}
+                  title={retestDisabledReason ?? '以 V2 替换当前初稿，重新执行一审 + 二审，用真实推演验证爆雷率逆转'}
+                  className="text-[11px] px-2.5 py-1 rounded-md bg-blue-600/25 hover:bg-blue-600/40 disabled:opacity-40 disabled:cursor-not-allowed text-blue-200 border border-blue-500/40 transition"
+                >
+                  ↻ 采纳 V2 并二次入沙盘复测
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handleCopy}

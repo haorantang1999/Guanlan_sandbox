@@ -2,7 +2,7 @@
 // 依据：《危机公关红蓝对抗推演沙盘.md》§一「左脑/右脑/红军」三大引擎 + §四「多智能体编排」
 // 设计要点：强类型 Schema 约束 JSON 输出，支持事实感知、跨轮接力、突发变量注入与 V2 复测
 
-import type { PersonaId } from '../../types/sandbox';
+import { TRIGGERS } from './personas';
 
 // ---------- Step1 左脑·信源与合规审校 ----------
 
@@ -51,23 +51,30 @@ ${draftBody}
 
 // ---------- Step2 右脑·红蓝对抗推演 ----------
 
+/** 单轮蓝军评论 Prompt 入参 */
+export interface BrawlPromptInput {
+  personaSystem: string;
+  draftBody: string;
+  roundLabel: string;
+  /** 前序回合高赞评论（带 ID，供盖楼接力） */
+  recentComments: string;
+  /** 仅「可公开」事实 —— 模拟公众不应知晓内部未公开信息 */
+  publicFactText?: string;
+  injectedEventsText?: string;
+  /** 拟发布渠道（不同渠道的受众与传播形态不同） */
+  channelsText?: string;
+}
+
 /** 单轮蓝军评论生成 Prompt（由编排层并发调用，支持事实核对、跨轮盖楼接力、突发事件刺激） */
-export function buildBrawlCommentPrompt(
-  _personaId: PersonaId,
-  personaSystem: string,
-  draftBody: string,
-  roundLabel: string,
-  recentComments: string,
-  factText = '',
-  injectedEventsText = '',
-): string {
+export function buildBrawlCommentPrompt(input: BrawlPromptInput): string {
+  const { personaSystem, draftBody, roundLabel, recentComments, publicFactText = '', injectedEventsText = '', channelsText = '' } = input;
   return `${personaSystem}
 
 【当前企业声明】
 ${draftBody}
-
+${channelsText ? `\n【声明发布渠道】${channelsText}（请贴合该渠道评论区的语境与传播方式发言）\n` : ''}
 【公众/媒体已知的客观事实背景】
-${factText || '（暂无额外公开事实，仅基于声明本身评论）'}
+${publicFactText || '（暂无额外公开事实，仅基于声明本身评论）'}
 
 【当前舆论阶段】${roundLabel}
 ${injectedEventsText ? `\n【⚠️ 本阶段突发黑天鹅事件（请重点围绕此事件发声！）】\n${injectedEventsText}\n` : ''}
@@ -87,7 +94,7 @@ ${recentComments || '（暂无，你是首轮发言者，replyTo 请填 null）'
 - replyTo 必须是上方已有评论的精确 ID（如 "c0"）或 null，禁止编造不存在的 ID。
 - sentiment 为 -1(强烈负面) ~ 1(正面) 之间的小数。
 - likes 为 50-5000 的整数，infectCount 为 0-5000 的整数。
-- triggers 只能从 ["断章取义","立场预判","翻旧账","道德绑架","反转打脸","玩梗解构"] 中选择 1-2 个。`;
+- triggers 只能从 ${JSON.stringify(Object.keys(TRIGGERS))} 中选择 1-2 个。`;
 }
 
 /** 研判官（主持人）每轮遥测 Prompt */
@@ -97,11 +104,12 @@ export function buildTelemetryPrompt(
   commentsText: string,
   prevBlastRate: number | null,
   injectedEventsText = '',
+  channelsText = '',
 ): string {
   return `你是「舆论研判官」。基于本轮推演的所有网民评论，量化评估企业声明的舆论失控风险。
 
 【企业声明】${draftBody}
-【当前阶段】${roundLabel}
+${channelsText ? `【发布渠道】${channelsText}\n` : ''}【当前阶段】${roundLabel}
 ${prevBlastRate !== null ? `【上一轮爆雷率】${prevBlastRate}%（请结合本轮舆论是升级还是缓和给出合理演化）` : ''}
 ${injectedEventsText ? `【本轮突发黑天鹅变量】\n${injectedEventsText}` : ''}
 【本轮评论汇总】

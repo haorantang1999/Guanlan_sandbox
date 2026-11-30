@@ -68,6 +68,8 @@ export interface AuditResult {
   corpusRefs: string[];
   /** 本步骤消耗词元数 */
   usageTokens?: number;
+  /** 服务端签发的计量票据 */
+  usageTicket?: UsageTicket;
   /** 审校执行模式（LLM 融合 / 本地规则降级） */
   mode?: 'llm' | 'local_fallback';
 }
@@ -84,6 +86,16 @@ export type PersonaId =
 
 export type Stance = 'red' | 'blue' | 'neutral';
 export type RoundId = 'r1_1h' | 'r2_6h' | 'r3_24h';
+
+/** 推演回合元数据（前后端唯一事实来源） */
+export const ROUND_META: Record<RoundId, { label: string; short: string; tBase: number; tStep: number }> = {
+  r1_1h: { label: '1h 发酵期', short: '1h', tBase: 0, tStep: 15 },
+  r2_6h: { label: '6h 破圈期（互撕高潮）', short: '6h', tBase: 60, tStep: 60 },
+  r3_24h: { label: '24h 定调期', short: '24h', tBase: 360, tStep: 270 },
+};
+
+/** 回合时间顺序 */
+export const ROUND_ORDER: RoundId[] = ['r1_1h', 'r2_6h', 'r3_24h'];
 
 /** 单条评论（蓝军输出） */
 export interface BrawlComment {
@@ -166,6 +178,8 @@ export interface RewriteResult {
   blastRateEvaluation?: string;
   /** 本步骤消耗词元数 */
   usageTokens?: number;
+  /** 服务端签发的计量票据 */
+  usageTicket?: UsageTicket;
   /** 重写模式 */
   mode?: 'llm' | 'local_fallback';
 }
@@ -174,9 +188,11 @@ export interface RewriteResult {
 
 /** 三审三校存证回执 */
 export interface AttestationReceipt {
-  /** 一审：事实核查 Hash */
+  /** 回执格式版本：2 = 内容绑定 + 签发人/时间戳纳入签名；缺省 = 旧版（仅签 Merkle Root） */
+  version?: 2;
+  /** 一审：事实核查 Hash（v2 绑定 事实清单 + V1 初稿 + 审校结果） */
   auditHash: string;
-  /** 二审：压测报告 Hash */
+  /** 二审：压测报告 Hash（v2 绑定 V1 初稿 + 突发变量 + 评论流 + 遥测） */
   simulationHash: string;
   /** 三审：定调重写稿 Hash */
   rewriteHash?: string;
@@ -186,6 +202,8 @@ export interface AttestationReceipt {
   signature?: string;
   /** 签发人公钥（SPKI PEM，用于独立验签） */
   publicKey?: string;
+  /** 平台签发密钥指纹（SPKI DER 的 SHA-256 前 16 位） */
+  keyId?: string;
   /** Merkle 根 */
   merkleRoot: string;
   /** 模拟 TxHash（人民链格式） */
@@ -194,8 +212,33 @@ export interface AttestationReceipt {
   timestamp: string;
   /** 签发人（脱敏） */
   signer: string;
-  /** 本地验签状态 */
+  /** @deprecated 旧版快照字段，验签结果请以 /api/attest/verify 为准 */
   verified?: boolean;
+}
+
+/** 存证三审原文载荷（服务端规范化序列化后计算叶子哈希，验签时可复算比对） */
+export interface AttestationPayload {
+  audit: { facts: FactItem[]; draft: DraftInput; result: AuditResult };
+  simulation: {
+    draft: DraftInput;
+    injectEvents: InjectEvent[];
+    comments: BrawlComment[];
+    telemetry: RoundTelemetry[];
+  };
+  rewrite?: RewriteResult;
+}
+
+/** 验签结果 */
+export interface VerifyResult {
+  valid: boolean;
+  merkleValid: boolean;
+  txValid: boolean;
+  signatureValid: boolean;
+  /** 是否由本平台当前签发密钥签名（防止「自带公钥」伪造） */
+  trustedSigner: boolean;
+  /** 提供原文时：原文复算哈希是否与回执一致；未提供原文时为 null */
+  contentValid: boolean | null;
+  detail: string;
 }
 
 /** 词元电表账单 */
@@ -210,6 +253,19 @@ export interface TokenBill {
   total: number;
   /** 分润明细 */
   breakdown: { item: string; tokens: number; cost: number }[];
+  /** 计量来源：服务端签名计量票据 / 客户端自报 / 路演快照 */
+  meterSource?: 'signed_ticket' | 'client_reported' | 'replay_snapshot';
+}
+
+export type UsageStage = 'audit' | 'simulate' | 'rewrite';
+
+/** 服务端签发的词元计量票据（HMAC 防篡改，存证结算时复核） */
+export interface UsageTicket {
+  stage: UsageStage;
+  tokens: number;
+  issuedAt: string;
+  nonce: string;
+  mac: string;
 }
 
 /** 各阶段实时词元统计 */
@@ -219,9 +275,31 @@ export interface TokenUsageTracker {
   rewrite: number;
 }
 
+// ---------- SSE 推演事件协议（服务端与前端共享） ----------
+
+export type SimulationEvent =
+  | { type: 'round_start'; data: { round: RoundId; label: string } }
+  | { type: 'inject'; data: InjectEvent }
+  | { type: 'comment'; data: BrawlComment }
+  | { type: 'telemetry'; data: RoundTelemetry }
+  | { type: 'usage'; data: { stage: 'simulate'; tokens: number } };
+
+export type SimulationStreamEvent =
+  | SimulationEvent
+  | { type: 'done'; data: { totalTokens: number; ticket?: UsageTicket; elapsedMs: number } }
+  | { type: 'error'; data: string };
+
 // ---------- 全局沙盘状态 ----------
 
 export type SandboxPhase = 'idle' | 'audit' | 'simulating' | 'rewriting' | 'attested';
+
+/** 声明版本（支持 V2 采纳后二次入沙盘复测） */
+export interface DraftVersion {
+  version: number;
+  draft: DraftInput;
+  /** 该版本在沙盘中的终局爆雷率（未推演则为 null） */
+  finalBlastRate: number | null;
+}
 
 export interface SandboxState {
   phase: SandboxPhase;

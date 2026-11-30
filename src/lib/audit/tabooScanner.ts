@@ -11,6 +11,8 @@ export interface TabooHit {
   category: AuditIssue['category'];
   severity: AuditIssue['severity'];
   suggestion: string;
+  /** 词典中的可直接替换短语（有则可「一键采纳」） */
+  replacement?: string;
   index: number;
 }
 
@@ -57,11 +59,13 @@ const GROUP_META: Record<
   },
 };
 
-/** 扫描文本中命中的所有高危雷区词（按出现位置排序，去重） */
+/**
+ * 扫描文本中命中的所有高危雷区词（按出现位置排序）。
+ * 重叠去重：长词优先（如「个别员工个人行为」命中后不再重复报「个别员工」「个人行为」）。
+ */
 export function scanTabooWords(text: string): TabooHit[] {
   if (!text?.trim()) return [];
-  const hits: TabooHit[] = [];
-  const seenWords = new Set<string>();
+  const candidates: TabooHit[] = [];
 
   for (const [group, words] of Object.entries(TABOO['高危词'] ?? {})) {
     const meta = GROUP_META[group] ?? {
@@ -73,21 +77,28 @@ export function scanTabooWords(text: string): TabooHit[] {
 
     for (const word of words) {
       const idx = text.indexOf(word);
-      if (idx !== -1 && !seenWords.has(word)) {
-        seenWords.add(word);
-        hits.push({
+      if (idx !== -1) {
+        const replacement = TABOO['替换建议']?.[word];
+        candidates.push({
           word,
           group,
           category: meta.category,
           severity: meta.severity,
-          suggestion: TABOO['替换建议']?.[word] ?? meta.defaultSuggestion,
+          suggestion: replacement ?? meta.defaultSuggestion,
+          ...(replacement ? { replacement } : {}),
           index: idx,
         });
       }
     }
   }
 
-  return hits.sort((a, b) => a.index - b.index);
+  const accepted: TabooHit[] = [];
+  for (const hit of candidates.sort((a, b) => b.word.length - a.word.length)) {
+    const end = hit.index + hit.word.length;
+    const overlaps = accepted.some((a) => hit.index < a.index + a.word.length && a.index < end);
+    if (!overlaps && !accepted.some((a) => a.word === hit.word)) accepted.push(hit);
+  }
+  return accepted.sort((a, b) => a.index - b.index);
 }
 
 /** 将雷区词命中转为标准 AuditIssue 列表 */
@@ -101,10 +112,24 @@ export function tabooHitsToAuditIssues(hits: TabooHit[]): AuditIssue[] {
       quote: hit.word,
       problem: `「${hit.word}」${meta?.problemTpl ?? '存在措辞风险'}`,
       refIds: [],
-      suggestion: `建议替换为：${hit.suggestion}`,
+      suggestion: hit.replacement ? `建议替换为：${hit.replacement}` : hit.suggestion,
       source: 'rule',
     };
   });
+}
+
+/**
+ * 从审校建议中提取可直接替换原文的短语（供「一键采纳」）。
+ * 规则：词典命中直接用替换词；LLM 建议仅当形如「改为『…』」时提取引号内文本；否则返回 null（不做破坏性替换）。
+ */
+export function extractReplacement(quote: string, suggestion: string): string | null {
+  if (!quote || !suggestion) return null;
+  const dict = TABOO['替换建议']?.[quote];
+  if (dict) return dict;
+  const prefixed = /^建议替换为[:：]\s*(.+)$/.exec(suggestion.trim());
+  if (prefixed) return prefixed[1].trim() || null;
+  const quoted = /改为[「“"『]([^」”"』]{1,120})[」”"』]/.exec(suggestion);
+  return quoted ? quoted[1].trim() : null;
 }
 
 /** 融合规则引擎与 LLM 审校结果（按引用句去重，并补全 id/refIds/passed/score） */

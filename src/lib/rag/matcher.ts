@@ -81,3 +81,9 @@ export function formatCorpusForPrompt(entries: CorpusEntry[]): string {
     .map((e) => `- [${e.id}｜${e.source}] ${e.text}`)
     .join('\n');
 }
+
+/** 检索 + 拼装：同时返回 Prompt 片段与命中语料 ID（供存证溯源与分润计费） */
+export function corpusContext(query: string, topK = 5): { text: string; refs: string[] } {
+  const entries = searchCorpus(query, topK);
+  return { text: formatCorpusForPrompt(entries), refs: entries.map((e) => e.id) };
+}

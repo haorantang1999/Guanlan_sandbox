@@ -30,6 +30,7 @@ const env = loadEnv();
 const BASE_URL = env.LLM_BASE_URL || 'https://api.minimax.cn/v1';
 const API_KEY = env.LLM_API_KEY;
 const MODEL = env.LLM_MODEL_NAME || 'MiniMax-M3.1-Flash';
+const REASONING_EFFORT = env.LLM_REASONING_EFFORT ?? (BASE_URL.includes('minimax') ? 'low' : '');
 
 if (!API_KEY) {
   console.error('LLM_API_KEY 未配置');
@@ -46,8 +47,8 @@ async function callLLM(messages, { temperature = 0.7, json = false } = {}) {
     body: JSON.stringify({
       model: MODEL,
       temperature,
-      // MiniMax 推理模型默认长思考，显式 low 降耗时（实测 27s→8s）
-      reasoning_effort: 'low',
+      // 与 src/lib/llm/client.ts 一致：仅在配置时发送厂商扩展参数
+      ...(REASONING_EFFORT ? { reasoning_effort: REASONING_EFFORT } : {}),
       messages,
       ...(json ? { response_format: { type: 'json_object' } } : {}),
     }),
