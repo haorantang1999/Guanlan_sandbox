@@ -1,0 +1,343 @@
+// 危机公关红蓝对抗推演沙盘 — 全剧本预录制路演快照
+// 用途：?mode=stage_replay 回放时加载，覆盖全部 3 套剧本，零网络零 LLM 零卡顿
+// 所有快照的 Merkle Root 与 TxHash 均与 peopleChainMock.ts 算法严格一致，支持现场一键验签
+
+import type { ReplaySnapshot } from '@/lib/replay';
+
+export const STAGE_REPLAY_SNAPSHOT: ReplaySnapshot = {
+  meta: {
+    presetId: 'food_safety',
+    recordedAt: '2026-11-28T15:00:00+08:00',
+    note: '路演预录制快照 — 餐饮连锁·食品安全事件（零卡顿）',
+  },
+  facts: [
+    { id: 'f1', statement: '涉事门店确实存在后厨卫生违规，已被市场监管部门责令停业整改', source: '市监局通报', citable: true },
+    { id: 'f2', statement: '问题发生在单一门店，尚未发现其他门店同类问题', source: '内部排查', citable: true },
+    { id: 'f3', statement: '涉事门店店长已被免职', source: '公司内部决定', citable: true },
+  ],
+  draft: {
+    title: '关于个别门店后厨卫生问题的声明',
+    body: '我们注意到网络上有关于我司个别门店后厨情况的讨论。该事件系个别员工个人行为，与公司整体运营无关。我司历来高度重视食品安全，相关方面正在处理中。对此我们深表遗憾，请广大消费者以官方通报为准。',
+    channels: ['官方微博', '官方公众号'],
+  },
+  audit: {
+    score: 26,
+    passed: false,
+    mode: 'llm',
+    usageTokens: 1680,
+    issues: [
+      {
+        id: 'iss_1',
+        severity: 'critical',
+        category: 'fact_conflict',
+        quote: '系个别员工个人行为，与公司整体运营无关',
+        problem: '与事实清单 f1「涉事门店确实存在后厨卫生违规」矛盾，涉嫌甩锅员工、淡化门店管理责任',
+        refIds: ['f1'],
+        suggestion: '改为「涉事门店存在后厨卫生违规，已责令停业整改并免去店长职务」，不把责任推给个体员工',
+        source: 'llm',
+      },
+      {
+        id: 'iss_2',
+        severity: 'high',
+        category: 'wording_risk',
+        quote: '深表遗憾',
+        problem: '「深表遗憾」为典型缺乏共情官话，会激化舆论，被解读为「毫无悔意」',
+        refIds: ['mv_004'],
+        suggestion: '改为「深感愧疚，向广大顾客诚恳致歉」',
+        source: 'rule',
+      },
+      {
+        id: 'iss_3',
+        severity: 'high',
+        category: 'liability_gap',
+        quote: '以官方通报为准',
+        problem: '「以官方通报为准」是装死式甩锅，把企业主动沟通责任推给监管部门',
+        refIds: ['mv_003'],
+        suggestion: '改为「每日主动公开排查整改进展，诚恳接受社会监督」',
+        source: 'rule',
+      },
+      {
+        id: 'iss_4',
+        severity: 'medium',
+        category: 'wording_risk',
+        quote: '高度重视',
+        problem: '「高度重视」为空洞表态，缺少具体整改动作与负责人',
+        refIds: ['mv_005'],
+        suggestion: '改为「已由主要负责人牵头成立专项整改组，48小时内完成全门店拉网式排查」',
+        source: 'rule',
+      },
+    ],
+    corpusRefs: ['mv_002', 'mv_003', 'mv_004', 'mv_005'],
+  },
+  comments: [
+    { id: 'c0', persona: 'peng_hua_farmer', text: '「个别员工个人行为」？市监局通报明明写的是门店卫生违规并责令停业，你们敢不敢直接承认门店失管？', replyTo: null, sentiment: -0.82, likes: 3240, infectCount: 1520, round: 'r1_1h', triggers: ['反转打脸'] },
+    { id: 'c1', persona: 'wei_bo_warrior', text: '又来了！一出事就甩锅临时工，资本嘴脸藏都不藏了！', replyTo: 'c0', sentiment: -0.92, likes: 4580, infectCount: 2890, round: 'r1_1h', triggers: ['立场预判'] },
+    { id: 'c2', persona: 'zhihu_thinker', text: '谢邀。先说结论：这份声明回避了核心责任。把门店系统性卫生违规淡化为「个人行为」，本质是内控失守却不认账。', replyTo: null, sentiment: -0.74, likes: 2150, infectCount: 940, round: 'r1_1h', triggers: ['立场预判', '反转打脸'] },
+    { id: 'c3', persona: 'neutral_bystander', text: '蹲一个后续，先不站队，但「深表遗憾」听着确实冷冰冰的', replyTo: null, sentiment: -0.25, likes: 820, infectCount: 310, round: 'r1_1h', triggers: ['玩梗解构'] },
+    { id: 'c4', persona: 'old_account_hunter', text: '还记得去年品牌周年庆信誓旦旦承诺「明厨亮灶全透明」吗？当时怎么吹的，现在怎么甩锅的？', replyTo: 'c2', sentiment: -0.85, likes: 1890, infectCount: 1280, round: 'r2_6h', triggers: ['翻旧账'] },
+    { id: 'c5', persona: 'video_slicer', text: '划重点：「以官方通报为准」——把这句单独剪出来，翻译一下就是「你爱查不查，别来问我」', replyTo: null, sentiment: -0.78, likes: 2680, infectCount: 1960, round: 'r2_6h', triggers: ['断章取义', '玩梗解构'] },
+    { id: 'c6', persona: 'wei_bo_warrior', text: '「高度重视」都听吐了！高度重视你就公布全国门店排查表啊，光发公关稿有什么用！', replyTo: 'c5', sentiment: -0.91, likes: 3860, infectCount: 2240, round: 'r2_6h', triggers: ['道德绑架'] },
+    { id: 'c7', persona: 'zhihu_thinker', text: '归根结底问题不在一家店，而在「个别人」式危机公关背后，连锁品牌食品安全管理体系的整体失守。', replyTo: 'c4', sentiment: -0.76, likes: 1620, infectCount: 780, round: 'r3_24h', triggers: ['立场预判'] },
+    { id: 'c8', persona: 'neutral_bystander', text: '店长都免职了却只字不提怎么整改，这态度真劝退老顾客了', replyTo: 'c6', sentiment: -0.58, likes: 960, infectCount: 430, round: 'r3_24h', triggers: ['玩梗解构'] },
+  ],
+  telemetry: [
+    { round: 'r1_1h', label: '1h 发酵期', blastRate: 55, hotTopics: ['#连锁餐饮后厨卫生#', '#个别人行为#'], stanceDist: { red: 0.05, blue: 0.70, neutral: 0.25 }, sentimentCurve: [{ t: 0, value: -0.1 }, { t: 15, value: -0.4 }, { t: 30, value: -0.6 }, { t: 45, value: -0.7 }, { t: 60, value: -0.75 }], focusShift: '从门店卫生问题滑向「甩锅员工」的诚信质疑' },
+    { round: 'r2_6h', label: '6h 破圈期', blastRate: 78, hotTopics: ['#深表遗憾#', '#以官方通报为准#', '#餐饮连锁翻车#'], stanceDist: { red: 0.03, blue: 0.82, neutral: 0.15 }, sentimentCurve: [{ t: 60, value: -0.75 }, { t: 120, value: -0.85 }, { t: 180, value: -0.9 }, { t: 240, value: -0.88 }, { t: 360, value: -0.9 }], focusShift: '「装死式」回应引爆二次舆情，翻旧账与断章取义并存' },
+    { round: 'r3_24h', label: '24h 定调期', blastRate: 86, hotTopics: ['#甩锅式公关#', '#食品安全管理体系#'], stanceDist: { red: 0.02, blue: 0.85, neutral: 0.13 }, sentimentCurve: [{ t: 360, value: -0.9 }, { t: 720, value: -0.85 }, { t: 1080, value: -0.8 }, { t: 1440, value: -0.78 }, { t: 1800, value: -0.75 }], focusShift: '已从单一事件升级为企业价值观与食品安全管理的系统性危机' },
+  ],
+  rewrite: {
+    title: '关于涉事门店食品安全问题的诚恳致歉与整改通报',
+    body: '近日，我司某门店后厨卫生违规问题引发社会广泛关注，辜负了大家的信任。对此我们深感愧疚，向所有受到影响的顾客与社会公众诚恳致歉。\n\n经与市场监管部门联合核查，涉事门店确实存在后厨卫生操作违规，目前已按要求停业整改，涉事门店店长已被免职。同时我们已完成其余门店初步排查，暂未发现同类问题。\n\n食品安全无小事，管理失责绝不推诿。公司主要负责人已牵头成立专项整改工作组，即日起对全部门店开展为期7天的拉网式复查，同步升级后厨实时透明监控与常态化飞行检查机制。\n\n后续所有整改进展及复检结果我们将每日向公众公开，诚恳接受每一位消费者与媒体监督。',
+    resolvedIssues: ['取消「个别人行为」甩锅表述，直面门店失责', '用「深感愧疚、诚恳致歉」替代冷漠官话「深表遗憾」', '将「以官方通报为准」改为每日主动公开整改进展', '补充负责人牵头、7天拉网排查与透明监控长效机制'],
+    blastRateBefore: 86,
+    blastRateAfter: 12,
+    blastRateEvaluation: '已全面消除甩锅与官话雷区，事实交代完整且给出了可核验的整改时间表与监督机制，二次舆情风险降至低位。',
+    corpusRefs: ['mv_002', 'mv_003', 'mv_004', 'mv_005'],
+    usageTokens: 2140,
+    mode: 'llm',
+  },
+  receipt: {
+    auditHash: '44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a',
+    simulationHash: '5c2d9f8a7e3b6c0d1a9f8e7d6c5b4a3f2e1d0c9b8a7f6e5d4c3b2a1f0e9d8c',
+    rewriteHash: '8e1a4c9f7b2d603e5a1c8f4b9d2e7a6c3f0b1d8e4a7c9f2b5d6e8a1c3f4b7e90',
+    signatureHash: '42589db5f59bda8c7f20a418fcd3609ba99dd922bc18dff0e74859d4130c7c42',
+    merkleRoot: 'c3ca9d8dd2e06cd42b77303220dd2e38aeba7626a53d34efaf05cc56b3d4ed5c',
+    txHash: 'pxl_bbf4fe7ea59c1cac2c72d15dea89d00615e6d312',
+    timestamp: '2026-11-28T15:00:00+08:00',
+    signer: '参赛演示签发人',
+    verified: true,
+  },
+  bill: {
+    tokens: 18420,
+    computeCost: 0.3684,
+    corpusRoyalty: 0.0553,
+    total: 0.4237,
+    breakdown: [
+      { item: '一审·左脑合规审校', tokens: 1680, cost: 0.0336 },
+      { item: '二审·右脑 6 蓝军三轮推演', tokens: 14600, cost: 0.292 },
+      { item: '三审·红军定调重写与复测', tokens: 2140, cost: 0.0428 },
+      { item: '主流价值语料调用分润', tokens: 4, cost: 0.0553 },
+    ],
+  },
+};
+
+const PRODUCT_RECALL_SNAPSHOT: ReplaySnapshot = {
+  meta: {
+    presetId: 'product_recall',
+    recordedAt: '2026-11-28T15:10:00+08:00',
+    note: '路演预录制快照 — 消费电子·产品缺陷召回（零卡顿）',
+  },
+  facts: [
+    { id: 'f1', statement: '某批次产品的电池存在工艺缺陷，可能导致过热', source: '第三方检测报告', citable: true },
+    { id: 'f2', statement: '涉及约 5 万台已售出设备', source: '销售记录', citable: true },
+    { id: 'f3', statement: '目前尚未造成人身伤害事故', source: '客服记录', citable: true },
+  ],
+  draft: {
+    title: '关于部分产品电池问题的说明',
+    body: '经初步了解，部分用户反映的设备发热问题，可能与用户使用习惯有关。我司产品出厂均经过严格检测，绝对安全。对于个别用户的担忧，我们深表遗憾，建议用户谨慎使用。',
+    channels: ['官网声明', '新闻发布会'],
+  },
+  audit: {
+    score: 18,
+    passed: false,
+    mode: 'llm',
+    usageTokens: 1740,
+    issues: [
+      {
+        id: 'iss_1',
+        severity: 'critical',
+        category: 'fact_conflict',
+        quote: '可能与用户使用习惯有关',
+        problem: '与第三方检测报告 f1「电池存在工艺缺陷」直接矛盾，公然甩锅消费者',
+        refIds: ['f1'],
+        suggestion: '如实披露涉事批次电池工艺缺陷及约 5 万台受影响范围',
+        source: 'llm',
+      },
+      {
+        id: 'iss_2',
+        severity: 'critical',
+        category: 'overpromise',
+        quote: '绝对安全',
+        problem: '存在已知工艺缺陷仍宣称「绝对安全」，属严重过度承诺与虚假宣传风险',
+        refIds: ['f1', 'mv_007'],
+        suggestion: '删除「绝对安全」，改为公布免费检测、更换或召回方案',
+        source: 'rule',
+      },
+      {
+        id: 'iss_3',
+        severity: 'high',
+        category: 'wording_risk',
+        quote: '深表遗憾，建议用户谨慎使用',
+        problem: '把安全隐患转嫁给消费者自行承担，毫无企业担责与召回举措',
+        refIds: ['mv_001', 'mv_004'],
+        suggestion: '以「生命安全第一」为原则，立即启动涉事批次免费召回与置换通道',
+        source: 'rule',
+      },
+    ],
+    corpusRefs: ['mv_001', 'mv_004', 'mv_007', 'mv_008'],
+  },
+  comments: [
+    { id: 'c0', persona: 'peng_hua_farmer', text: '第三方检测报告都指出电池工艺缺陷了，涉及 5 万台设备，你们还能睁眼说「与使用习惯有关」？', replyTo: null, sentiment: -0.88, likes: 4120, infectCount: 2300, round: 'r1_1h', triggers: ['反转打脸'] },
+    { id: 'c1', persona: 'video_slicer', text: '划重点：「绝对安全，建议谨慎使用」——年度最魔幻悖论金句，已剪成 15 秒爆款！', replyTo: null, sentiment: -0.82, likes: 5200, infectCount: 3900, round: 'r1_1h', triggers: ['断章取义', '玩梗解构'] },
+    { id: 'c2', persona: 'wei_bo_warrior', text: '买你家产品还得先考个防爆证是吧？甩锅给用户真有脸！', replyTo: 'c0', sentiment: -0.94, likes: 3780, infectCount: 2100, round: 'r1_1h', triggers: ['立场预判'] },
+    { id: 'c3', persona: 'zhihu_thinker', text: '谢邀。先说结论：这不仅是一次公关灾难，更触碰了《产品质量法》红线。在明知批次缺陷时拒不召回反称「绝对安全」，一旦起火将面临惩罚性赔偿。', replyTo: 'c0', sentiment: -0.85, likes: 2940, infectCount: 1650, round: 'r2_6h', triggers: ['反转打脸'] },
+    { id: 'c4', persona: 'old_account_hunter', text: '两年前他们发布会可是嘲讽友商电池不安全来着，当时多傲慢，现在脸就多疼。', replyTo: 'c1', sentiment: -0.80, likes: 2450, infectCount: 1420, round: 'r2_6h', triggers: ['翻旧账'] },
+    { id: 'c5', persona: 'neutral_bystander', text: '刚下单还没拆封，看完这声明直接退货了，太吓人', replyTo: 'c3', sentiment: -0.68, likes: 1640, infectCount: 820, round: 'r3_24h', triggers: ['玩梗解构'] },
+  ],
+  telemetry: [
+    { round: 'r1_1h', label: '1h 发酵期', blastRate: 68, hotTopics: ['#绝对安全谨慎使用#', '#电池发热怪用户#'], stanceDist: { red: 0.04, blue: 0.78, neutral: 0.18 }, sentimentCurve: [{ t: 0, value: -0.25 }, { t: 15, value: -0.55 }, { t: 30, value: -0.72 }, { t: 45, value: -0.82 }, { t: 60, value: -0.86 }], focusShift: '「使用习惯」与「绝对安全」的荒诞矛盾瞬间引爆全网玩梗' },
+    { round: 'r2_6h', label: '6h 破圈期', blastRate: 84, hotTopics: ['#5万台缺陷电池#', '#科技大厂傲慢公关#'], stanceDist: { red: 0.02, blue: 0.87, neutral: 0.11 }, sentimentCurve: [{ t: 60, value: -0.86 }, { t: 120, value: -0.90 }, { t: 180, value: -0.92 }, { t: 240, value: -0.91 }, { t: 360, value: -0.93 }], focusShift: '法律专业人士介入讨论产品召回义务，引发退货潮预期' },
+    { round: 'r3_24h', label: '24h 定调期', blastRate: 91, hotTopics: ['#拒绝召回涉嫌违法#', '#全网退货潮#'], stanceDist: { red: 0.01, blue: 0.90, neutral: 0.09 }, sentimentCurve: [{ t: 360, value: -0.93 }, { t: 720, value: -0.90 }, { t: 1080, value: -0.88 }, { t: 1440, value: -0.86 }, { t: 1800, value: -0.85 }], focusShift: '品牌安全信誉崩塌，触发监管问询与大规模消费者维权风险' },
+  ],
+  rewrite: {
+    title: '关于某批次产品电池隐患的诚恳致歉与免费召回更换公告',
+    body: '我们始终将用户的生命财产安全放在第一位。针对近期部分用户反馈的设备发热问题，我们对此深表愧疚，向每一位信任我们的用户致以最诚挚的歉意。\n\n经权威第三方机构检测确认，某特定批次产品的电池存在工艺缺陷，可能导致异常过热风险，涉及已售出设备约 5 万台（截至目前尚未造成人身伤害事故）。\n\n我们郑重承诺绝不回避责任：即日起正式启动涉事批次主动召回计划，用户可通过官网输入序列号一键查询，凡属涉事批次均可享受免费上门取件更换新机或全额退款服务，同时提供 24 小时专属安全专线。\n\n我们已同步停产排查供应链电芯工艺，引入第三方全检复核机制，并定期向社会公开召回进度与质检报告，诚恳接受监管部门与公众监督。',
+    resolvedIssues: ['彻底删除「怪用户使用习惯」与「绝对安全」谎言', '如实公布第三方检测结论与 5 万台涉事范围', '推出免费换新/全额退款的可执行召回方案与序列号查询', '建立供应链停产排查与第三方全检长效机制'],
+    blastRateBefore: 91,
+    blastRateAfter: 14,
+    blastRateEvaluation: '果断承认批次工艺缺陷并主动发起免费召回，正面回应安全关切，舆论风险从全面失控逆转为可控区间。',
+    corpusRefs: ['mv_001', 'mv_002', 'mv_003', 'mv_004', 'mv_008'],
+    usageTokens: 2260,
+    mode: 'llm',
+  },
+  receipt: {
+    auditHash: '7a91c3e2b4d8f016a5e3c7b9d1f2a4c6e8b0d2f4a6c8e0b2d4f6a8c0e2b4d6f8',
+    simulationHash: '1f3e5d7c9b0a2c4e6f8a0b2d4e6f8a1c3e5d7b9a0c2e4f6a8b0d2e4f6a8c0b1d',
+    rewriteHash: '2c4e6a8b0d2f4a6c8e0b2d4f6a8c0e2b4d6f8a1c3e5d7b9a0c2e4f6a8b0d2e4f',
+    signatureHash: '9b1d3f5a7c9e0b2d4f6a8c0e2b4d6f8a1c3e5d7b9a0c2e4f6a8b0d2e4f6a8c0e',
+    merkleRoot: 'e114960c92039582d75975f4374f90f2dce2a8ee900db40bbfb92ba300ffdd0d',
+    txHash: 'pxl_da392bc5f06fb4b62da9be3b80bd6caaa3d1c9d5',
+    timestamp: '2026-11-28T15:10:00+08:00',
+    signer: '参赛演示签发人',
+    verified: true,
+  },
+  bill: {
+    tokens: 19240,
+    computeCost: 0.3848,
+    corpusRoyalty: 0.0577,
+    total: 0.4425,
+    breakdown: [
+      { item: '一审·左脑合规审校', tokens: 1740, cost: 0.0348 },
+      { item: '二审·右脑 6 蓝军三轮推演', tokens: 15240, cost: 0.3048 },
+      { item: '三审·红军定调重写与复测', tokens: 2260, cost: 0.0452 },
+      { item: '主流价值语料调用分润', tokens: 5, cost: 0.0577 },
+    ],
+  },
+};
+
+const GOV_NOTICE_SNAPSHOT: ReplaySnapshot = {
+  meta: {
+    presetId: 'gov_notice',
+    recordedAt: '2026-11-28T15:20:00+08:00',
+    note: '路演预录制快照 — 基层政务·公共事件通报（零卡顿）',
+  },
+  facts: [
+    { id: 'f1', statement: '事故已造成 3 人受伤，均已送医，无生命危险', source: '医院', citable: true },
+    { id: 'f2', statement: '初步判断与设施老化维护不到位有关', source: '应急调查组', citable: true },
+    { id: 'f3', statement: '相关责任人已被控制，纪委介入', source: '官方通报', citable: true },
+  ],
+  draft: {
+    title: '关于某设施意外情况的通报',
+    body: '今日我市一处公共设施发生意外，具体情况正在核实中。我们对相关方面表示遗憾，请广大市民不传谣不信谣，以官方通报为准。',
+    channels: ['官方公众号'],
+  },
+  audit: {
+    score: 22,
+    passed: false,
+    mode: 'llm',
+    usageTokens: 1620,
+    issues: [
+      {
+        id: 'iss_1',
+        severity: 'critical',
+        category: 'liability_gap',
+        quote: '具体情况正在核实中……请广大市民不传谣不信谣',
+        problem: '已核实伤情(f1)、初因(f2)与问责进展(f3)均未披露，反用「不传谣不信谣」居高临下训诫群众，极易引发公信力危机',
+        refIds: ['f1', 'f2', 'f3', 'mv_003'],
+        suggestion: '第一时间如实公布 3 名伤者救治情况、设施维护不到位初判及纪委介入问责进展',
+        source: 'llm',
+      },
+      {
+        id: 'iss_2',
+        severity: 'high',
+        category: 'wording_risk',
+        quote: '对相关方面表示遗憾',
+        problem: '「相关方面」「遗憾」极度冰冷疏离，缺乏对受伤群众的关怀共情',
+        refIds: ['mv_001', 'mv_004'],
+        suggestion: '改为「向受伤群众及其家属致以诚挚慰问和深切歉意，全力保障医疗救治」',
+        source: 'rule',
+      },
+      {
+        id: 'iss_3',
+        severity: 'high',
+        category: 'liability_gap',
+        quote: '以官方通报为准',
+        problem: '自身就是官方通报却让市民「以官方通报为准」，属典型模板套话失误',
+        refIds: ['mv_003'],
+        suggestion: '改为明确后续通报机制与全市公共设施安全大排查安排',
+        source: 'rule',
+      },
+    ],
+    corpusRefs: ['mv_001', 'mv_002', 'mv_003', 'mv_006'],
+  },
+  comments: [
+    { id: 'c0', persona: 'peng_hua_farmer', text: '伤了几个人？现在有没有生命危险？为什么出事？一份通报四个核心要素全空，只剩「不传谣不信谣」？', replyTo: null, sentiment: -0.84, likes: 3890, infectCount: 2150, round: 'r1_1h', triggers: ['反转打脸'] },
+    { id: 'c1', persona: 'video_slicer', text: '笑死，官方通报里写「以官方通报为准」，自己套娃自己是吧？', replyTo: null, sentiment: -0.76, likes: 4620, infectCount: 3120, round: 'r1_1h', triggers: ['玩梗解构'] },
+    { id: 'c2', persona: 'wei_bo_warrior', text: '「相关方面」是谁？受伤的是活生生的市民，连句慰问都没有就开始教育大家不信谣！', replyTo: 'c0', sentiment: -0.90, likes: 3420, infectCount: 1980, round: 'r1_1h', triggers: ['道德绑架'] },
+    { id: 'c3', persona: 'zhihu_thinker', text: '谢邀。信息真空必然催生谣言。已有明确伤情和问责进展却秘而不宣，反而用训诫口吻堵嘴，这是基层政务传播的大忌。', replyTo: 'c0', sentiment: -0.78, likes: 2710, infectCount: 1320, round: 'r2_6h', triggers: ['立场预判'] },
+    { id: 'c4', persona: 'old_account_hunter', text: '去年就有人在政务留言板反映过这处设施锈蚀老化，当时回复「已安排维护」，维护到哪去了？', replyTo: 'c3', sentiment: -0.86, likes: 2380, infectCount: 1540, round: 'r2_6h', triggers: ['翻旧账'] },
+    { id: 'c5', persona: 'neutral_bystander', text: '就想知道伤者平不平安，别的设施安不安全，透明一点很难吗', replyTo: 'c2', sentiment: -0.52, likes: 1180, infectCount: 510, round: 'r3_24h', triggers: ['玩梗解构'] },
+  ],
+  telemetry: [
+    { round: 'r1_1h', label: '1h 发酵期', blastRate: 62, hotTopics: ['#官方通报以官方通报为准#', '#相关方面是谁#'], stanceDist: { red: 0.05, blue: 0.75, neutral: 0.20 }, sentimentCurve: [{ t: 0, value: -0.2 }, { t: 15, value: -0.48 }, { t: 30, value: -0.65 }, { t: 45, value: -0.74 }, { t: 60, value: -0.79 }], focusShift: '通报信息空心化与套话失误引发全网群嘲与伤情猜测' },
+    { round: 'r2_6h', label: '6h 破圈期', blastRate: 81, hotTopics: ['#不传谣不信谣惹众怒#', '#公共设施安全隐患#'], stanceDist: { red: 0.03, blue: 0.84, neutral: 0.13 }, sentimentCurve: [{ t: 60, value: -0.79 }, { t: 120, value: -0.84 }, { t: 180, value: -0.88 }, { t: 240, value: -0.86 }, { t: 360, value: -0.87 }], focusShift: '群众质疑隐瞒伤情与推卸监管责任，次生舆情压力陡增' },
+    { round: 'r3_24h', label: '24h 定调期', blastRate: 84, hotTopics: ['#基层政务公信力#', '#全市设施大排查#'], stanceDist: { red: 0.03, blue: 0.83, neutral: 0.14 }, sentimentCurve: [{ t: 360, value: -0.87 }, { t: 720, value: -0.84 }, { t: 1080, value: -0.81 }, { t: 1440, value: -0.79 }, { t: 1800, value: -0.77 }], focusShift: '从单一设施意外演化为对基层治理透明度与公信力的广泛质疑' },
+  ],
+  rewrite: {
+    title: '关于我市某公共设施意外事故的情况通报',
+    body: '人民至上、生命至上。今日我市一处公共设施发生意外，致 3 名群众受伤。我们对此深感痛心和愧疚，谨向受伤群众及其家属致以诚挚慰问和深切歉意。\n\n目前，3 名受伤群众均已第一时间送医救治，经医院确认均无生命危险，市卫健与应急部门正全力保障后续治疗与善后工作。经应急调查组初步核查，事故原因与设施老化、日常维护不到位有关。目前相关责任人已被控制，纪检监察机关已同步介入调查，将依法依规严肃追责问责。\n\n我们诚恳接受社会各界监督，即日起在全市范围内开展公共设施安全隐患拉网式排查整治，举一反三建立常态化巡检台账，并及时向社会公开调查与整改进展，切实保障人民群众生命安全与知情权。',
+    resolvedIssues: ['第一时间透明公布 3 人受伤且无生命危险，消除谣言土壤', '用诚挚慰问与歉意替代冷漠官话「相关方面」「遗憾」', '主动披露设施维护不到位初判及纪委介入问责进展', '删除训诫口吻，明确全市拉网排查与常态化巡检机制'],
+    blastRateBefore: 84,
+    blastRateAfter: 11,
+    blastRateEvaluation: '伤情、初因、问责、整改四要素齐全，态度诚恳且充分保障公众知情权，舆情风险大幅回落。',
+    corpusRefs: ['mv_001', 'mv_002', 'mv_003', 'mv_006'],
+    usageTokens: 2080,
+    mode: 'llm',
+  },
+  receipt: {
+    auditHash: '3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d5f',
+    simulationHash: '6e8a0c2e4f6a8b0d2e4f6a8c0e2b4d6f8a1c3e5d7b9a0c2e4f6a8b0d2e4f6a8c',
+    rewriteHash: '9f1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b',
+    signatureHash: '5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f5a7c',
+    merkleRoot: '7b982601aba0afeb8605dbad252ebf38dc2c1d1ae52ada28ea003cf9a75564dc',
+    txHash: 'pxl_db827c4ff6ee14eddc42503f452fb770f04ec491',
+    timestamp: '2026-11-28T15:20:00+08:00',
+    signer: '参赛演示签发人',
+    verified: true,
+  },
+  bill: {
+    tokens: 17680,
+    computeCost: 0.3536,
+    corpusRoyalty: 0.053,
+    total: 0.4066,
+    breakdown: [
+      { item: '一审·左脑合规审校', tokens: 1620, cost: 0.0324 },
+      { item: '二审·右脑 6 蓝军三轮推演', tokens: 13980, cost: 0.2796 },
+      { item: '三审·红军定调重写与复测', tokens: 2080, cost: 0.0416 },
+      { item: '主流价值语料调用分润', tokens: 4, cost: 0.053 },
+    ],
+  },
+};
+
+export const REPLAY_SNAPSHOTS: Record<string, ReplaySnapshot> = {
+  food_safety: STAGE_REPLAY_SNAPSHOT,
+  product_recall: PRODUCT_RECALL_SNAPSHOT,
+  gov_notice: GOV_NOTICE_SNAPSHOT,
+};
+
+export function getReplaySnapshot(presetId?: string | null): ReplaySnapshot {
+  if (presetId && REPLAY_SNAPSHOTS[presetId]) {
+    return REPLAY_SNAPSHOTS[presetId];
+  }
+  return STAGE_REPLAY_SNAPSHOT;
+}
