@@ -1,4 +1,4 @@
-// 危机公关红蓝对抗推演沙盘 — 复盘报告导出工具（纯前端无依赖）
+// 危机公关舆论攻防推演沙盘 — 复盘报告导出工具（纯前端无依赖）
 
 import type {
   AttestationReceipt,
@@ -33,7 +33,7 @@ export function buildMarkdownReport(data: ExportReportInput): string {
   const lines: string[] = [];
   const now = new Date().toLocaleString('zh-CN', { hour12: false });
 
-  lines.push('# 观澜沙盘 · 危机公关红蓝对抗推演复盘报告');
+  lines.push('# 观澜沙盘 · 危机公关舆论攻防推演复盘报告');
   lines.push('');
   lines.push(`- **生成时间**：${now}`);
   if (data.presetName) lines.push(`- **演练剧本**：${data.presetName}`);
@@ -84,7 +84,7 @@ export function buildMarkdownReport(data: ExportReportInput): string {
   }
 
   if (data.telemetry.length > 0) {
-    lines.push('## 四、二审·右脑红蓝对抗舆情遥测');
+    lines.push('## 四、二审·右脑舆论攻防舆情遥测');
     if (data.injectEvents.length > 0) {
       lines.push('**上帝视角注入突发变量**：');
       for (const inj of data.injectEvents) {
@@ -92,7 +92,7 @@ export function buildMarkdownReport(data: ExportReportInput): string {
       }
       lines.push('');
     }
-    lines.push('| 阶段 | 爆雷率 | 红/蓝/中立占比 | 热搜词条 | 舆论焦点转移 |');
+    lines.push('| 阶段 | 爆雷率 | 正向/质疑/中立占比 | 热搜词条 | 舆论焦点转移 |');
     lines.push('| :--- | :---: | :---: | :--- | :--- |');
     for (const t of data.telemetry) {
       const dist = `${Math.round(t.stanceDist.red * 100)}% / ${Math.round(t.stanceDist.blue * 100)}% / ${Math.round(t.stanceDist.neutral * 100)}%`;
@@ -102,7 +102,7 @@ export function buildMarkdownReport(data: ExportReportInput): string {
   }
 
   if (data.comments.length > 0) {
-    lines.push('### 代表性蓝军评论摘录');
+    lines.push('### 代表性质询评论摘录');
     for (const c of data.comments.slice(0, 12)) {
       const name = PERSONAS[c.persona]?.name ?? c.persona;
       lines.push(`- **[${c.round}｜${name}｜👍${c.likes}｜扩散${c.infectCount}]** ${c.text}`);
@@ -111,7 +111,7 @@ export function buildMarkdownReport(data: ExportReportInput): string {
   }
 
   if (data.rewrite) {
-    lines.push('## 五、三审·红军定调重写（V2）');
+    lines.push('## 五、三审·公关定调重写（V2）');
     if (data.rewrite.blastRateBefore !== undefined && data.rewrite.blastRateAfter !== undefined) {
       lines.push(
         `- **爆雷率逆转**：${data.rewrite.blastRateBefore}% → **${data.rewrite.blastRateAfter}%**（下降 ${data.rewrite.blastRateBefore - data.rewrite.blastRateAfter} 个百分点）`,

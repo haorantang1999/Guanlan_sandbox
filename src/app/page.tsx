@@ -1,5 +1,5 @@
-import Sandbox from '@/components/Sandbox';
+import Cockpit from '@/components/Cockpit';
 
 export default function Home() {
-  return <Sandbox />;
+  return <Cockpit />;
 }

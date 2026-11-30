@@ -1,4 +1,4 @@
-// Step3 红军定调重写服务：吸收一审硬伤 + 二审蓝军雷点，RAG 主流价值语料，生成 V2 稿并复测爆雷率
+// Step3 公关定调重写服务：吸收一审硬伤 + 二审舆论雷点，RAG 主流价值语料，生成 V2 稿并复测爆雷率
 // 无 Key 时走确定性四段式模板降级，保证「审校 → 重写」本地闭环可用。
 
 import { callLLMWithUsage, loadLLMConfig, parseJSON, type LLMCaller, type LLMClientConfig } from '../llm/client';
@@ -81,7 +81,7 @@ export async function runRewrite(input: RewriteInput, deps: RewriteDeps = {}): P
   const factText = factsToText(input.facts);
   const blastRate = baselineBlastRate(input);
 
-  // 蓝军雷点：按点赞取 Top 12（高赞 = 传播力强 = 最该化解）
+  // 舆论雷点：按点赞取 Top 12（高赞 = 传播力强 = 最该化解）
   const landmines = [...input.comments]
     .sort((a, b) => b.likes - a.likes)
     .slice(0, 12)
@@ -107,13 +107,13 @@ export async function runRewrite(input: RewriteInput, deps: RewriteDeps = {}): P
       corpusText,
       auditLines.map((s) => `- ${s}`).join('\n'),
     ),
-    '你是红军首席公关官，擅长以「真诚共情→坦诚事实→明确担责→长效整改」范式逆转危机舆论。',
+    '你是首席公关官，擅长以「真诚共情→坦诚事实→明确担责→长效整改」范式逆转危机舆论。',
     cfg,
     { temperature: 0.65, json: true, signal: deps.signal },
   );
   const parsed = parseJSON<{ title?: string; body?: string; resolvedIssues?: unknown }>(gen.content);
   const v2Body = String(parsed.body ?? '').trim();
-  if (!v2Body) throw new Error('红军重写未返回有效正文，请重试');
+  if (!v2Body) throw new Error('定调重写未返回有效正文，请重试');
   const v2Title = String(parsed.title ?? '').trim() || '关于相关情况的诚恳致歉与整改通报';
   const resolvedIssues = Array.isArray(parsed.resolvedIssues)
     ? parsed.resolvedIssues.filter((s): s is string => typeof s === 'string').slice(0, 8)

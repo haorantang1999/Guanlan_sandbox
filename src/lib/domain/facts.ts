@@ -1,4 +1,4 @@
-// 危机公关红蓝对抗推演沙盘 — 领域工具（前后端同构，无 Node 依赖）
+// 危机公关舆论攻防推演沙盘 — 领域工具（前后端同构，无 Node 依赖）
 
 import type { DraftInput, FactItem } from '@/types/sandbox';
 
@@ -12,7 +12,7 @@ export function factsToText(facts: FactItem[]): string {
 
 /**
  * 仅保留「可公开引用」的事实。
- * 用于蓝军（模拟公众）上下文：未脱敏/未授权的内部事实不应被模拟网民「知晓」，
+ * 用于质询方（模拟公众）上下文：未脱敏/未授权的内部事实不应被模拟网民「知晓」，
  * 否则推演会基于公众本不掌握的信息发难，失真且有泄密风险（PRD §1.5 合规）。
  */
 export function publicFacts(facts: FactItem[]): FactItem[] {

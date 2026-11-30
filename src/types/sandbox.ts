@@ -1,5 +1,5 @@
-// 危机公关红蓝对抗推演沙盘 — 核心数据结构定义
-// 依据：《危机公关红蓝对抗推演沙盘.md》§3「数据结构定义」
+// 危机公关舆论攻防推演沙盘 — 核心数据结构定义
+// 依据：《危机公关舆论攻防推演沙盘.md》§3「数据结构定义」
 // 用途：贯穿全链路的强类型契约，约束 LLM 的 JSON 输出、前端渲染、存证哈希
 
 // ---------- 输入层 ----------
@@ -74,7 +74,7 @@ export interface AuditResult {
   mode?: 'llm' | 'local_fallback';
 }
 
-// ---------- Step2 右脑红蓝对抗推演 ----------
+// ---------- Step2 右脑舆论攻防推演 ----------
 
 export type PersonaId =
   | 'peng_hua_farmer'   // 细节较真型
@@ -97,7 +97,7 @@ export const ROUND_META: Record<RoundId, { label: string; short: string; tBase: 
 /** 回合时间顺序 */
 export const ROUND_ORDER: RoundId[] = ['r1_1h', 'r2_6h', 'r3_24h'];
 
-/** 单条评论（蓝军输出） */
+/** 单条评论（质询网民输出） */
 export interface BrawlComment {
   id: string;
   /** 发出者人设 */
@@ -140,7 +140,7 @@ export interface RoundTelemetry {
   blastRate: number;
   /** 热搜词条候选 */
   hotTopics: string[];
-  /** 阵营分布（红/蓝/中立占比） */
+  /** 阵营分布（正向/质疑/中立占比） */
   stanceDist: Record<Stance, number>;
   /** 情绪曲线（时序） */
   sentimentCurve: { t: number; value: number }[];
@@ -159,7 +159,7 @@ export interface InjectEvent {
   atRound: RoundId;
 }
 
-// ---------- Step3 红军定调重写 ----------
+// ---------- Step3 公关定调重写 ----------
 
 /** 定调范式：真诚共情→坦诚事实→明确担责→长效整改 */
 export interface RewriteResult {
@@ -167,7 +167,7 @@ export interface RewriteResult {
   title: string;
   /** V2 稿正文 */
   body: string;
-  /** 吸收了哪些蓝军雷点 */
+  /** 吸收了哪些舆论雷点 */
   resolvedIssues: string[];
   /** 引用的主流价值语料 ID */
   corpusRefs: string[];

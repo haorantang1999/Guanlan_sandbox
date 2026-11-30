@@ -1,5 +1,5 @@
-// 危机公关红蓝对抗推演沙盘 — 六大本土化网民人设 + 中式舆论触发机制
-// 依据：《危机公关红蓝对抗推演沙盘.md》§二「6 大本土化典型角色」「4 个中式舆论触发机制」
+// 危机公关舆论攻防推演沙盘 — 六大本土化网民人设 + 中式舆论触发机制
+// 依据：《危机公关舆论攻防推演沙盘.md》§二「6 大本土化典型角色」「4 个中式舆论触发机制」
 // 说明：仅借鉴 MiroFish/BettaFish 的「多智能体人设 Schema」设计思路，不复制其源码（规避 AGPL/GPL 传染性）
 
 import type { PersonaId, Stance, TriggerId } from '../../types/sandbox';
@@ -7,7 +7,7 @@ import type { PersonaId, Stance, TriggerId } from '../../types/sandbox';
 export interface PersonaDef {
   id: PersonaId;
   name: string;
-  /** 阵营：蓝军=攻击方，中立=吃瓜 */
+  /** 阵营：质询方=质疑发问，中立=吃瓜 */
   stance: Stance;
   /** 一句话人设标签 */
   tagline: string;
@@ -108,7 +108,7 @@ export const TRIGGERS: Record<TriggerId, string> = {
   玩梗解构: '用网络梗解构严肃声明，消解其权威性',
 };
 
-/** 六类蓝军人设的默认参与配比（可调整） */
+/** 六类网民人设的默认参与配比（可调整） */
 export const DEFAULT_PERSONA_MIX: PersonaId[] = [
   'peng_hua_farmer',
   'wei_bo_warrior',

@@ -1,4 +1,4 @@
-// 危机公关红蓝对抗推演沙盘 — 全剧本预录制路演快照
+// 危机公关舆论攻防推演沙盘 — 全剧本预录制路演快照
 // 用途：?mode=stage_replay 回放时加载，覆盖全部 3 套剧本，零网络零 LLM 零卡顿
 // 所有快照的 Merkle Root 与 TxHash 均与 peopleChainMock.ts 算法严格一致，支持现场一键验签
 
@@ -114,8 +114,8 @@ export const STAGE_REPLAY_SNAPSHOT: ReplaySnapshot = {
     total: 0.9684,
     breakdown: [
       { item: '一审·左脑合规审校', tokens: 1680, cost: 0.0336 },
-      { item: '二审·右脑 6 蓝军三轮推演', tokens: 14600, cost: 0.292 },
-      { item: '三审·红军定调重写与复测', tokens: 2140, cost: 0.0428 },
+      { item: '二审·右脑 6 类模拟网民三轮推演', tokens: 14600, cost: 0.292 },
+      { item: '三审·公关定调重写与复测', tokens: 2140, cost: 0.0428 },
       { item: '主流价值语料调用分润', tokens: 4, cost: 0.6 },
     ],
   },
@@ -218,8 +218,8 @@ const PRODUCT_RECALL_SNAPSHOT: ReplaySnapshot = {
     total: 1.1348,
     breakdown: [
       { item: '一审·左脑合规审校', tokens: 1740, cost: 0.0348 },
-      { item: '二审·右脑 6 蓝军三轮推演', tokens: 15240, cost: 0.3048 },
-      { item: '三审·红军定调重写与复测', tokens: 2260, cost: 0.0452 },
+      { item: '二审·右脑 6 类模拟网民三轮推演', tokens: 15240, cost: 0.3048 },
+      { item: '三审·公关定调重写与复测', tokens: 2260, cost: 0.0452 },
       { item: '主流价值语料调用分润', tokens: 5, cost: 0.75 },
     ],
   },
@@ -322,8 +322,8 @@ const GOV_NOTICE_SNAPSHOT: ReplaySnapshot = {
     total: 0.9536,
     breakdown: [
       { item: '一审·左脑合规审校', tokens: 1620, cost: 0.0324 },
-      { item: '二审·右脑 6 蓝军三轮推演', tokens: 13980, cost: 0.2796 },
-      { item: '三审·红军定调重写与复测', tokens: 2080, cost: 0.0416 },
+      { item: '二审·右脑 6 类模拟网民三轮推演', tokens: 13980, cost: 0.2796 },
+      { item: '三审·公关定调重写与复测', tokens: 2080, cost: 0.0416 },
       { item: '主流价值语料调用分润', tokens: 4, cost: 0.6 },
     ],
   },

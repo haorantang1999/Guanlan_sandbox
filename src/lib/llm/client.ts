@@ -1,5 +1,5 @@
-// 危机公关红蓝对抗推演沙盘 — LLM 客户端封装
-// 依据：《危机公关红蓝对抗推演沙盘.md》§四「DeepSeek-V3 或 Qwen-Plus API」
+// 危机公关舆论攻防推演沙盘 — LLM 客户端封装
+// 依据：《危机公关舆论攻防推演沙盘.md》§四「DeepSeek-V3 或 Qwen-Plus API」
 // 设计：与具体模型解耦，OpenAI 兼容协议，支持超时保护、外部取消、瞬时错误重试、词元用量回传、稳健 JSON 提取
 // 选型说明：未采用 Vercel AI SDK，而是直接走 OpenAI 兼容 REST —— 以零依赖覆盖 DeepSeek/Qwen/MiniMax，
 //           且 reasoning_effort 等厂商扩展参数可按需透传（见 docs/ADR）。

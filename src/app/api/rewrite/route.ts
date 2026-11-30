@@ -1,4 +1,4 @@
-// Step3 红军定调重写 API — 薄路由：校验 → 服务 → 签发计量票据
+// Step3 公关定调重写 API — 薄路由：校验 → 服务 → 签发计量票据
 import { NextResponse } from 'next/server';
 import { RewriteRequestSchema } from '@/lib/contracts/api';
 import { internalError, parseBody } from '@/lib/server/http';

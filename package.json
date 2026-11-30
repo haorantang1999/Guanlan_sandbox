@@ -2,7 +2,7 @@
   "name": "guanlan-sandbox",
   "version": "0.1.0",
   "private": true,
-  "description": "危机公关红蓝对抗推演沙盘 — 人民数据 OPC 创业专项赛参赛作品（社会治理与企业服务·企业声誉风险与公众沟通）",
+  "description": "危机公关舆论攻防推演沙盘 — 人民数据 OPC 创业专项赛参赛作品（社会治理与企业服务·企业声誉风险与公众沟通）",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -17,6 +17,8 @@
     "e2e": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/api-e2e.mjs"
   },
   "dependencies": {
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/silkscreen": "^5.3.0",
     "@next/swc-wasm-nodejs": "^16.4.6",
     "framer-motion": "^12.43.0",
     "next": "^15.1.0",

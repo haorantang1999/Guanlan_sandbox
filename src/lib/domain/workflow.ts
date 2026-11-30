@@ -1,4 +1,4 @@
-// 危机公关红蓝对抗推演沙盘 — 四步闭环工作流状态机（前置条件守卫）
+// 危机公关舆论攻防推演沙盘 — 四步闭环工作流状态机（前置条件守卫）
 // 依据：PRD §1.4「先合规筑底 → 再舆论博弈 → 后定调重写 → 全链路存证计费」
 // 纯函数、前后端同构，便于单测；前端据此禁用按钮并给出原因提示。
 
@@ -33,14 +33,14 @@ export function checkAction(action: WorkflowAction, s: WorkflowSnapshot): GuardR
     case 'rewrite':
       return s.auditCurrent || (s.simulationComplete && s.simulationCurrent)
         ? { ok: true }
-        : { ok: false, reason: '请先完成一审或二审，红军需吸收审校硬伤 / 蓝军雷点后再重写' };
+        : { ok: false, reason: '请先完成一审或二审，回应方需吸收审校硬伤 / 舆论雷点后再重写' };
     case 'attest':
       if (!s.auditCurrent) return { ok: false, reason: '一审结果缺失或已因初稿/事实修改而过期，请重新审校' };
       if (!s.simulationComplete) return { ok: false, reason: '二审推演尚未完整跑完 3 轮，无法生成压测报告存证' };
       if (!s.simulationCurrent) return { ok: false, reason: '二审结果已因初稿/事实修改而过期，请重新推演' };
       return { ok: true };
     case 'retest':
-      return s.rewriteExists ? { ok: true } : { ok: false, reason: '请先完成红军定调重写（V2）' };
+      return s.rewriteExists ? { ok: true } : { ok: false, reason: '请先完成公关定调重写（V2）' };
     default:
       return { ok: false, reason: '未知操作' };
   }

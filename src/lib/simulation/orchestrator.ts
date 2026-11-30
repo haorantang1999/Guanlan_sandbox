@@ -1,4 +1,4 @@
-// 危机公关红蓝对抗推演沙盘 — 沙盘编排层（多智能体并发调度核心）
+// 危机公关舆论攻防推演沙盘 — 沙盘编排层（多智能体并发调度核心）
 // 依据：PRD §1.5 / §5.5「3 轮推演 12–15 秒内播完 → 导演编排 + 分轮流式，不能串行调 20 次 LLM」
 //
 // 调度策略（流水线化）：
@@ -66,7 +66,7 @@ function throwIfAborted(signal?: AbortSignal) {
 }
 
 /**
- * 运行 3 轮红蓝对抗推演，逐事件回调。
+ * 运行 3 轮舆论攻防推演，逐事件回调。
  * 事件顺序保证：同一回合内 round_start → inject → comment×6；该回合 telemetry 可能晚于下一回合 round_start 到达。
  */
 export async function runSimulation(

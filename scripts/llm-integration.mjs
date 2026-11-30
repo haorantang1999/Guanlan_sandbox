@@ -1,4 +1,4 @@
-// 危机公关红蓝对抗推演沙盘 — 实时推演 LLM 联调脚本
+// 危机公关舆论攻防推演沙盘 — 实时推演 LLM 联调脚本
 // 运行：node scripts/llm-integration.mjs
 // 作用：绕过 HTTP 层，直接调用 LLM 验证四步引擎的 Prompt 输出质量与 JSON 可解析性
 // 前置：项目根目录 .env 已配置 LLM_API_KEY（MiniMax）
@@ -119,7 +119,7 @@ ${draftBody}
 }
 
 async function testSimulation() {
-  console.log('\n=== [2/4] 右脑红蓝推演（并发 6 蓝军）===');
+  console.log('\n=== [2/4] 右脑舆论推演（并发 6 类模拟网民）===');
   const personas = [
     ['细节较真型', '你是一名「细节较真型」网民，逐字核对数字与出处，克制锋利，每次发言不超80字，直指一处硬伤。'],
     ['微博冲塔型', '你是一名「微博冲塔型」网民，对声明天然不信任，短促情绪化，爱用「洗白」「甩锅」标签，不超40字。'],
@@ -135,9 +135,9 @@ async function testSimulation() {
 }
 
 async function testRewrite(blastRate) {
-  console.log('\n=== [3/4] 红军定调重写 ===');
+  console.log('\n=== [3/4] 公关定调重写 ===');
   const factText = facts.map((f) => `- [${f.source}] ${f.statement}`).join('\n');
-  const prompt = `你是「红军首席公关官」，把被舆论围攻的声明重写成能逆转口碑的高情商定调稿。
+  const prompt = `你是「首席公关官」，把被舆论围攻的声明重写成能逆转口碑的高情商定调稿。
 
 【原声明 V1】${draftBody}
 【已核实事实】${factText}

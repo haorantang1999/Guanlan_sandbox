@@ -163,7 +163,7 @@ export async function runRewrite(): Promise<boolean> {
   const c = begin();
   const s = store();
   s.setPhase('rewriting');
-  s.setStreaming('Step 3/4 红军首席公关官定调重写，并执行 V2 爆雷率复测…');
+  s.setStreaming('Step 3/4 首席公关官定调重写，并执行 V2 爆雷率复测…');
   try {
     const lastTele = s.telemetry[s.telemetry.length - 1];
     const data = await postJSON<RewriteResult>(

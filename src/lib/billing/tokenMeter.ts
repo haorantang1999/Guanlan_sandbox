@@ -1,4 +1,4 @@
-// 危机公关红蓝对抗推演沙盘 — 词元电表计费（前后端同构，无 Node 依赖）
+// 危机公关舆论攻防推演沙盘 — 词元电表计费（前后端同构，无 Node 依赖）
 // 依据：PRD §1.5「18,420 词元 ≈ ¥0.36 算力 + ¥0.60 语料分润」
 //   → 算力 ¥0.02 / 千词元；语料分润按「调用条数」计价 ¥0.15 / 条（4 条 = ¥0.60）
 // 修复：旧实现把语料分润算成「算力成本 × 15%」，与语料命中条数无关，也与 PRD 示例相差 10 倍。
@@ -14,8 +14,8 @@ export const PRICING = {
 
 const STAGE_LABEL: Record<keyof TokenUsageTracker, string> = {
   audit: '一审·左脑合规审校',
-  simulate: '二审·右脑 6 蓝军三轮推演',
-  rewrite: '三审·红军定调重写与复测',
+  simulate: '二审·右脑 6 类模拟网民三轮推演',
+  rewrite: '三审·公关定调重写与复测',
 };
 
 const round4 = (n: number) => Number(n.toFixed(4));

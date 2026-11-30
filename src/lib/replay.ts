@@ -1,4 +1,4 @@
-// 危机公关红蓝对抗推演沙盘 — 路演回放快照引擎（stage_replay）
+// 危机公关舆论攻防推演沙盘 — 路演回放快照引擎（stage_replay）
 // 依据：文档 §第二部分「路演保命神技：?mode=stage_replay 预录制流式数据包回放」
 // 升级：按回合交错推送评论与遥测 + 支持 AbortSignal 随时中止 + 支持调速 + 联动突发变量
 
@@ -177,9 +177,9 @@ export async function replaySnapshot(
   }
   handlers.onSimulationComplete?.();
 
-  // 阶段4：红军重写
+  // 阶段4：定调重写
   handlers.setPhase('rewriting');
-  handlers.setStreaming?.('Step 3/4 红军定调重写：吸收蓝军雷点并对齐主流价值语料…');
+  handlers.setStreaming?.('Step 3/4 公关定调重写：吸收舆论雷点并对齐主流价值语料…');
   const finalBlastBefore =
     (snapshot.rewrite.blastRateBefore ?? snapshot.telemetry[snapshot.telemetry.length - 1]?.blastRate ?? 86) +
     cumulativeBoost;

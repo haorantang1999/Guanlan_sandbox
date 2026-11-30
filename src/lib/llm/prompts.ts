@@ -1,5 +1,5 @@
-// 危机公关红蓝对抗推演沙盘 — 三大引擎的 Prompt 正文
-// 依据：《危机公关红蓝对抗推演沙盘.md》§一「左脑/右脑/红军」三大引擎 + §四「多智能体编排」
+// 危机公关舆论攻防推演沙盘 — 三大引擎的 Prompt 正文
+// 依据：《危机公关舆论攻防推演沙盘.md》§一「左脑/右脑/回应方」三大引擎 + §四「多智能体编排」
 // 设计要点：强类型 Schema 约束 JSON 输出，支持事实感知、跨轮接力、突发变量注入与 V2 复测
 
 import { TRIGGERS } from './personas';
@@ -49,9 +49,9 @@ ${draftBody}
 }`;
 }
 
-// ---------- Step2 右脑·红蓝对抗推演 ----------
+// ---------- Step2 右脑·舆论攻防推演 ----------
 
-/** 单轮蓝军评论 Prompt 入参 */
+/** 单轮质询评论 Prompt 入参 */
 export interface BrawlPromptInput {
   personaSystem: string;
   draftBody: string;
@@ -65,7 +65,7 @@ export interface BrawlPromptInput {
   channelsText?: string;
 }
 
-/** 单轮蓝军评论生成 Prompt（由编排层并发调用，支持事实核对、跨轮盖楼接力、突发事件刺激） */
+/** 单轮质询评论生成 Prompt（由编排层并发调用，支持事实核对、跨轮盖楼接力、突发事件刺激） */
 export function buildBrawlCommentPrompt(input: BrawlPromptInput): string {
   const { personaSystem, draftBody, roundLabel, recentComments, publicFactText = '', injectedEventsText = '', channelsText = '' } = input;
   return `${personaSystem}
@@ -131,9 +131,9 @@ ${commentsText}
 - focusShift 为一句话概括舆论焦点转移路径。`;
 }
 
-// ---------- Step3 红军·定调重写 ----------
+// ---------- Step3 回应方·定调重写 ----------
 
-/** 红军首席公关官重写 Prompt：真诚共情→坦诚事实→明确担责→长效整改 */
+/** 首席公关官重写 Prompt：真诚共情→坦诚事实→明确担责→长效整改 */
 export function buildRewritePrompt(
   draftBody: string,
   factText: string,
@@ -142,7 +142,7 @@ export function buildRewritePrompt(
   corpusText: string,
   auditIssuesText = '',
 ): string {
-  return `你是「红军首席公关官」，任务是把一份被舆论围攻的声明，重写成一版能逆转口碑、经得起二次压测的高情商定调稿。
+  return `你是「首席公关官」，任务是把一份被舆论围攻的声明，重写成一版能逆转口碑、经得起二次压测的高情商定调稿。
 
 【原声明 V1】
 ${draftBody}
@@ -155,7 +155,7 @@ ${factText || '（无额外事实清单）'}
 【一审左脑审校标红硬伤】
 ${auditIssuesText || '（无）'}
 
-【二审蓝军抓到的主要雷点】
+【二审质询网民抓到的主要雷点】
 ${blueLandmines || '（无）'}
 
 【主流价值语料（供自然化引用，对齐主流叙事）】
@@ -176,7 +176,7 @@ ${corpusText}
 约束：body 500 字以内，语气真诚有温度、无空话套话；resolvedIssues 列出 3-5 条本次化解的具体雷点。`;
 }
 
-/** 红军定调稿 V2 爆雷率快速复测 Prompt */
+/** 定调重构稿 V2 爆雷率快速复测 Prompt */
 export function buildReevalPrompt(
   v1Body: string,
   v2Body: string,
@@ -184,7 +184,7 @@ export function buildReevalPrompt(
   v1BlastRate: number,
   remainingTabooCount: number,
 ): string {
-  return `你是「舆论压力测试复核官」。请对比企业原声明 V1 与红军重写后的定调稿 V2，客观评估 V2 稿发布后的残余爆雷率（0-100）。
+  return `你是「舆论压力测试复核官」。请对比企业原声明 V1 与定调重写后的定调稿 V2，客观评估 V2 稿发布后的残余爆雷率（0-100）。
 
 【原声明 V1（实测爆雷率 ${v1BlastRate}%）】
 ${v1Body}

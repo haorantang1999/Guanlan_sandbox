@@ -82,7 +82,7 @@ describe('runSimulation 编排', () => {
     expect(tele[0].stanceDist.red + tele[0].stanceDist.blue + tele[0].stanceDist.neutral).toBeCloseTo(1, 2);
   });
 
-  it('不可公开的内部事实不进入蓝军（模拟公众）上下文；发布渠道注入 Prompt', async () => {
+  it('不可公开的内部事实不进入质询方（模拟公众）上下文；发布渠道注入 Prompt', async () => {
     const { call, prompts } = fakeLLM();
     const facts = [...preset.facts, { id: 'f9', statement: '内部机密：老板早已知情', source: '内部', citable: false }];
     await runSimulation({ draft: preset.draft, facts }, () => {}, { call, cfg });
