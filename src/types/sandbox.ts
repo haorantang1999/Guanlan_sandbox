@@ -77,12 +77,12 @@ export interface AuditResult {
 // ---------- Step2 右脑舆论攻防推演 ----------
 
 export type PersonaId =
-  | 'peng_hua_farmer'   // 细节较真型
-  | 'wei_bo_warrior'    // 微博冲塔型
-  | 'zhihu_thinker'     // 知乎理中客
-  | 'old_account_hunter'// 翻旧账猎手
-  | 'video_slicer'      // 切片断章取义型
-  | 'neutral_bystander';// 中立吃瓜路人
+  | 'peng_hua_farmer'   // 事实核验型公众
+  | 'wei_bo_warrior'    // 情绪关切型公众
+  | 'zhihu_thinker'     // 深度建言型公众
+  | 'old_account_hunter'// 历史溯源型公众
+  | 'video_slicer'      // 焦点提炼型公众
+  | 'neutral_bystander';// 理性观望型公众
 
 export type Stance = 'red' | 'blue' | 'neutral';
 export type RoundId = 'r1_1h' | 'r2_6h' | 'r3_24h';

@@ -7,3 +7,4 @@ export * from './Field';
 export * from './Meter';
 export * from './PixelText';
 export * from './EcoBadge';
+export * from './PersonaSprite';

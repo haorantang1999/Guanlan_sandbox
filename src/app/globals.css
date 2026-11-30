@@ -66,6 +66,58 @@ h3 {
   }
 }
 
+/* Claude 像素精灵阶梯式关键帧动画（steps 保持复古像素帧感） */
+@keyframes pixel-hop {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes pixel-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.15);
+  }
+}
+
+@keyframes pixel-dot {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-pixel-hop {
+  animation: pixel-hop 0.56s steps(2, end) infinite;
+}
+
+.animate-pixel-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pixel-blink 4.2s steps(2, end) infinite;
+}
+
+.animate-pixel-dot-1 {
+  animation: pixel-dot 0.9s steps(2, end) 0s infinite;
+}
+.animate-pixel-dot-2 {
+  animation: pixel-dot 0.9s steps(2, end) 0.22s infinite;
+}
+.animate-pixel-dot-3 {
+  animation: pixel-dot 0.9s steps(2, end) 0.44s infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

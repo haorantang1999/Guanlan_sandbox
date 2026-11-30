@@ -26,6 +26,7 @@ import RiskGauge from './cockpit/RiskGauge';
 import ContagionMap from './cockpit/ContagionMap';
 import TelemetryBoard from './cockpit/TelemetryBoard';
 import BrawlFeed from './cockpit/BrawlFeed';
+import PersonaRoster from './cockpit/PersonaRoster';
 import RewriteCompare from './cockpit/RewriteCompare';
 import AttestationCertificate from './cockpit/AttestationCertificate';
 import { SiteFooter, TrustFoundations } from './cockpit/TrustFoundations';
@@ -49,8 +50,9 @@ import { buildMarkdownReport, buildTokenDatasetJsonl, downloadTextFile } from '@
 import { selectCorpusRefs, selectWorkflowSnapshot, useSandboxStore } from '@/store/useSandboxStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
 import { DEMO_PRESETS, getPreset } from '@data/demo_presets';
+import type { PersonaId } from '@/types/sandbox';
 
-type SimSubView = 'overview' | 'audit' | 'telemetry' | 'feed';
+type SimSubView = 'roster' | 'audit' | 'telemetry' | 'feed';
 
 /** URL 与本地密钥状态初始化 */
 function useAppBootstrap(setTab: (t: CockpitTab) => void) {
@@ -107,51 +109,30 @@ function handleExportTokenJsonl() {
   downloadTextFile(`guanlan-tokens-${Date.now()}.jsonl`, jsonl, 'application/x-ndjson;charset=utf-8');
 }
 
-/** 视图 3：审校与推演（内置子标签切换，单屏聚焦不长滚） */
+/** 视图 3：审校与推演（内置六类 Claude 像素风公众角色卡 + 实时推演动画 + 子标签聚焦切换） */
 function SimulationView({ onNavigate }: { onNavigate: (tab: CockpitTab) => void }) {
-  const [sub, setSub] = useState<SimSubView>('overview');
-  const { audit, telemetry, comments, mode, busy } = useSandboxStore(
+  const [sub, setSub] = useState<SimSubView>('roster');
+  const [selectedPersona, setSelectedPersona] = useState<PersonaId | null>(null);
+  const { audit, telemetry, comments, mode, busy, phase, streaming } = useSandboxStore(
     useShallow((s) => ({
       audit: s.audit,
       telemetry: s.telemetry,
       comments: s.comments,
       mode: s.mode,
       busy: s.busy,
+      phase: s.phase,
+      streaming: s.streaming,
     })),
   );
   const latestTele = telemetry.length ? telemetry[telemetry.length - 1] : null;
-  const hasAny = Boolean(audit || latestTele || comments.length > 0);
+  const simulating = busy && phase === 'simulating';
 
-  if (!hasAny) {
-    return (
-      <Panel tone="stage" className="py-16 text-center space-y-5">
-        <MonoLabel>AUDIT & SIMULATION</MonoLabel>
-        <h2 className="text-h2 text-ink">尚未生成审校与舆论推演数据</h2>
-        <p className="text-body text-ink-2 max-w-lg mx-auto">
-          可在下方控制栏启动「一审左脑审校」或「二审舆论推演」，也可一键运行离线「路演回放」观看完整 4 步效果。
-        </p>
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          {mode === 'replay' ? (
-            <Button variant="signal" size="lg" icon="play" disabled={busy} onClick={() => void runReplay()}>
-              立即一键路演回放
-            </Button>
-          ) : (
-            <>
-              <Button variant="signal" icon="scan" disabled={busy} onClick={() => void runAudit()}>
-                启动 ① 左脑审校
-              </Button>
-              <Button variant="ink" icon="users" disabled={busy} onClick={() => void runSimulation()}>
-                启动 ② 舆论推演
-              </Button>
-            </>
-          )}
-          <Button variant="ghost" onClick={() => onNavigate('workbench')}>
-            返回工作台编辑初稿
-          </Button>
-        </div>
-      </Panel>
-    );
-  }
+  const handleSelectPersona = (pid: PersonaId | null) => {
+    setSelectedPersona(pid);
+    if (pid && comments.length > 0 && sub === 'roster') {
+      // 保留在当前视图，用户可直接看下方筛选后的反馈或切换至评论流
+    }
+  };
 
   return (
     <div className="space-y-5">
@@ -162,10 +143,10 @@ function SimulationView({ onNavigate }: { onNavigate: (tab: CockpitTab) => void 
           accent="ink"
           ariaLabel="审校与推演子视图"
           options={[
-            { value: 'overview', label: '综合视窗' },
+            { value: 'roster', label: '角色矩阵与风险概览' },
             { value: 'audit', label: `一审标靶${audit ? ` (${audit.issues.length})` : ''}` },
             { value: 'telemetry', label: `遥测大屏 (${telemetry.length}/3)` },
-            { value: 'feed', label: `攻防评论流 (${comments.length})` },
+            { value: 'feed', label: `公众反馈实录 (${comments.length})` },
           ]}
         />
         <div className="flex items-center gap-2">
@@ -180,9 +161,26 @@ function SimulationView({ onNavigate }: { onNavigate: (tab: CockpitTab) => void 
 
       <RetestBanner />
 
-      {sub === 'overview' && (
+      {sub === 'roster' && (
         <div className="space-y-6">
-          {latestTele ? (
+          <PersonaRoster
+            comments={comments}
+            telemetry={telemetry}
+            simulating={simulating}
+            streamingText={streaming}
+            selectedPersona={selectedPersona}
+            onSelectPersona={handleSelectPersona}
+            actions={{
+              mode,
+              busy,
+              onAudit: () => void runAudit(),
+              onSimulate: () => void runSimulation(),
+              onReplay: () => void runReplay(),
+              onEditDraft: () => onNavigate('workbench'),
+            }}
+          />
+
+          {latestTele && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
               <div className="lg:col-span-5">
                 <RiskGauge
@@ -195,10 +193,17 @@ function SimulationView({ onNavigate }: { onNavigate: (tab: CockpitTab) => void 
                 <ContagionMap comments={comments} />
               </div>
             </div>
-          ) : (
-            audit && <AuditTarget audit={audit} onApplySuggestion={applySuggestion} />
           )}
-          {latestTele && audit && <AuditTarget audit={audit} onApplySuggestion={applySuggestion} />}
+
+          {selectedPersona && comments.length > 0 && (
+            <BrawlFeed
+              comments={comments}
+              personaFilter={selectedPersona}
+              onClearPersonaFilter={() => setSelectedPersona(null)}
+            />
+          )}
+
+          {audit && <AuditTarget audit={audit} onApplySuggestion={applySuggestion} />}
         </div>
       )}
 
@@ -223,7 +228,13 @@ function SimulationView({ onNavigate }: { onNavigate: (tab: CockpitTab) => void 
           </Panel>
         ))}
 
-      {sub === 'feed' && <BrawlFeed comments={comments} />}
+      {sub === 'feed' && (
+        <BrawlFeed
+          comments={comments}
+          personaFilter={selectedPersona}
+          onClearPersonaFilter={() => setSelectedPersona(null)}
+        />
+      )}
     </div>
   );
 }

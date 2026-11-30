@@ -19,15 +19,6 @@ const ROUND_LABELS: Record<RoundId | 'all', string> = {
   r3_24h: '24h 定调',
 };
 
-const SHORT_NAME: Record<string, string> = {
-  peng_hua_farmer: '细节较真',
-  wei_bo_warrior: '微博冲塔',
-  zhihu_thinker: '知乎理中客',
-  old_account_hunter: '翻旧账',
-  video_slicer: '切片党',
-  neutral_bystander: '吃瓜路人',
-};
-
 interface MapNode extends BrawlComment {
   x: number;
   y: number;
@@ -55,7 +46,7 @@ function layoutNodes(comments: BrawlComment[]): MapNode[] {
       y: CENTER.y + Math.sin(angle) * radius,
       size: 16 + weight * 16,
       color,
-      label: SHORT_NAME[c.persona] ?? personaDef?.name ?? c.persona,
+      label: personaDef?.shortName ?? personaDef?.name ?? c.persona,
       stance,
     };
   });
@@ -234,16 +225,16 @@ export default function ContagionMap({ comments }: ContagionMapProps) {
         {/* 图例 */}
         <div className="flex flex-wrap items-center justify-center gap-4 pt-2 border-t border-line w-full text-caption text-ink-2">
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-[3px] bg-cobalt" /> 网民质疑
+            <span className="w-3 h-3 rounded-[3px] bg-cobalt" /> 审慎质询
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-[3px] bg-signal" /> 强负面引爆（≤-0.85）
+            <span className="w-3 h-3 rounded-[3px] bg-signal" /> 强负面预警（≤-0.85）
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-[3px] bg-ink-3" /> 中立路人
+            <span className="w-3 h-3 rounded-[3px] bg-ink-3" /> 理性观望
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-4 border-t-[1.5px] border-dashed border-ink" /> 盖楼接力
+            <span className="w-4 border-t-[1.5px] border-dashed border-ink" /> 观点接力
           </span>
         </div>
       </div>

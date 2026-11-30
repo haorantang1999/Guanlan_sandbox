@@ -177,8 +177,8 @@ export default function TelemetryBoard({ telemetry }: TelemetryBoardProps) {
               <span className="text-body font-bold text-ink">阵营分布（{latest.label}）</span>
               <div className="flex flex-wrap items-center gap-3 text-caption font-bold tabular-nums">
                 <span className="text-signal">正向认可 {redPct}%</span>
-                <span className="text-cobalt">网民质疑 {bluePct}%</span>
-                <span className="text-ink-3">中立吃瓜 {neutralPct}%</span>
+                <span className="text-cobalt">审慎质询 {bluePct}%</span>
+                <span className="text-ink-3">理性观望 {neutralPct}%</span>
               </div>
             </div>
             <div className="h-4 rounded-full overflow-hidden flex bg-well">

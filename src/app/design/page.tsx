@@ -19,6 +19,8 @@ import {
   IconButton,
   MonoLabel,
   Panel,
+  PERSONA_PALETTE,
+  PersonaSprite,
   PIXEL_STAIRS,
   PixelMark,
   RISK_LEVELS,
@@ -32,15 +34,18 @@ import {
   TextArea,
   TextInput,
   ToggleChip,
+  type SpriteState,
 } from '@/components/ui';
 import AuditTarget from '@/components/cockpit/AuditTarget';
 import RiskGauge from '@/components/cockpit/RiskGauge';
 import ContagionMap from '@/components/cockpit/ContagionMap';
 import TelemetryBoard from '@/components/cockpit/TelemetryBoard';
 import BrawlFeed from '@/components/cockpit/BrawlFeed';
+import PersonaRoster from '@/components/cockpit/PersonaRoster';
 import RewriteCompare from '@/components/cockpit/RewriteCompare';
 import AttestationCertificate from '@/components/cockpit/AttestationCertificate';
 import { SiteFooter, TrustFoundations } from '@/components/cockpit/TrustFoundations';
+import { DEFAULT_PERSONA_MIX, PERSONAS } from '@/lib/llm/personas';
 import { REPLAY_SNAPSHOTS } from '@data/stage_replay_snapshot';
 
 const SAMPLE = REPLAY_SNAPSHOTS.food_safety;
@@ -89,6 +94,7 @@ export default function DesignCatalogPage() {
   const [seg, setSeg] = useState<'a' | 'b' | 'c'>('a');
   const [chipOn, setChipOn] = useState(true);
   const [meterVal, setMeterVal] = useState(74);
+  const [spriteDemoState, setSpriteDemoState] = useState<SpriteState>('thinking');
 
   return (
     <div className="min-h-screen px-3 sm:px-6 py-4 sm:py-8">
@@ -381,10 +387,55 @@ export default function DesignCatalogPage() {
         <section id="organisms" className="space-y-8 scroll-mt-6">
           <SectionHeader
             level={1}
-            index="D8–D16"
+            index="D8–D19"
             en="BUSINESS ORGANISMS · LIVE SAMPLE"
-            title="业务组件实景图录"
-            desc="以下组件直接由「餐饮连锁·食品安全事件」真实预录制快照渲染，保持与指挥舱完全一致"
+            title="六类像素公众精灵与业务组件实景图录"
+            desc="Claude 像素风人物精灵支持待命眨眼 / 思考跳动 / 发言三态动画；下方业务组件由真实预录制快照渲染"
+            aside={
+              <Segmented<SpriteState>
+                size="sm"
+                value={spriteDemoState}
+                onChange={setSpriteDemoState}
+                ariaLabel="像素精灵动画状态预览"
+                options={[
+                  { value: 'idle', label: '待命眨眼' },
+                  { value: 'thinking', label: '推演思考动画' },
+                  { value: 'speaking', label: '已发言高亮' },
+                ]}
+              />
+            }
+          />
+
+          <Panel tone="stage" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+            {DEFAULT_PERSONA_MIX.map((pid) => {
+              const def = PERSONAS[pid];
+              const pal = PERSONA_PALETTE[pid];
+              return (
+                <div
+                  key={pid}
+                  className="rounded-card bg-shell border border-line p-4 flex flex-col items-center text-center gap-2.5"
+                >
+                  <div
+                    className="w-20 h-20 rounded-card border border-line dot-grid flex items-center justify-center"
+                    style={{ backgroundColor: pal.softBg }}
+                  >
+                    <PersonaSprite id={pid} state={spriteDemoState} size={60} />
+                  </div>
+                  <div className="space-y-0.5">
+                    <div className="text-body font-bold text-ink">{def.name}</div>
+                    <div className="text-caption text-ink-3">{def.roleBadge}</div>
+                  </div>
+                </div>
+              );
+            })}
+          </Panel>
+
+          <PersonaRoster
+            comments={SAMPLE.comments}
+            telemetry={SAMPLE.telemetry}
+            simulating={spriteDemoState === 'thinking'}
+            streamingText="Step 2/4 正在调度六类本土化模拟公众进入 6h 破圈期推演…"
+            selectedPersona={null}
           />
 
           <AuditTarget audit={SAMPLE.audit} />

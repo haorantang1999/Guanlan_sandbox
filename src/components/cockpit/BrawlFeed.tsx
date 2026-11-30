@@ -1,45 +1,39 @@
 'use client';
 
-// D12 盖楼互撕评论流（BrawlFeed）—— 方形像素头像 + 情绪值 + 回复缩进摘要 + 突发变量徽章 + 触发机制标签
+// D12 多视角公众反馈推演实录（BrawlFeed）—— Claude 像素头像 + 情绪值 + 回复引用摘要 + 突发变量徽章 + 传播风险标签
 
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Panel, SectionHeader, Segmented, Tag } from '@/components/ui';
+import { Button, Panel, PERSONA_PALETTE, PersonaSprite, SectionHeader, Segmented, Tag } from '@/components/ui';
 import { PERSONAS } from '@/lib/llm/personas';
-import type { BrawlComment, RoundId } from '@/types/sandbox';
+import type { BrawlComment, PersonaId, RoundId } from '@/types/sandbox';
 
 export interface BrawlFeedProps {
   comments: BrawlComment[];
+  personaFilter?: PersonaId | null;
+  onClearPersonaFilter?: () => void;
 }
 
-const AVATAR_CHAR: Record<string, string> = {
-  peng_hua_farmer: '细',
-  wei_bo_warrior: '冲',
-  zhihu_thinker: '理',
-  old_account_hunter: '旧',
-  video_slicer: '切',
-  neutral_bystander: '瓜',
-};
-
 const ROUND_LABEL: Record<RoundId, string> = {
-  r1_1h: '1h 发酵',
-  r2_6h: '6h 破圈',
-  r3_24h: '24h 定调',
+  r1_1h: '1h 发酵期',
+  r2_6h: '6h 破圈期',
+  r3_24h: '24h 定调期',
 };
 
-export default function BrawlFeed({ comments }: BrawlFeedProps) {
+export default function BrawlFeed({ comments, personaFilter, onClearPersonaFilter }: BrawlFeedProps) {
   const [roundFilter, setRoundFilter] = useState<RoundId | 'all'>('all');
 
   const commentMap = useMemo(() => new Map(comments.map((c) => [c.id, c])), [comments]);
-  const filtered = useMemo(
-    () => (roundFilter === 'all' ? comments : comments.filter((c) => c.round === roundFilter)),
-    [comments, roundFilter],
-  );
+  const filtered = useMemo(() => {
+    let list = roundFilter === 'all' ? comments : comments.filter((c) => c.round === roundFilter);
+    if (personaFilter) list = list.filter((c) => c.persona === personaFilter);
+    return list;
+  }, [comments, roundFilter, personaFilter]);
 
   if (comments.length === 0) {
     return (
       <Panel tone="stage" className="text-center py-10 text-body text-ink-2">
-        暂无评论流，启动推演后展示 6 类网民盖楼互撕实录
+        暂无推演反馈，启动「二审舆论推演」或「一键路演回放」后实时呈现六类模拟公众发言
       </Panel>
     );
   }
@@ -49,22 +43,29 @@ export default function BrawlFeed({ comments }: BrawlFeedProps) {
       <SectionHeader
         level={2}
         index="02-C"
-        en="BRAWL STREAM"
-        title="二审 · 盖楼互撕评论区攻防实录"
-        desc={`共捕获 ${filtered.length} 条模拟网民发言，复现断章取义、翻旧账、玩梗解构等典型舆论机制`}
+        en="PUBLIC FEEDBACK STREAM"
+        title="二审 · 多视角公众反馈推演实录"
+        desc={`共生成 ${filtered.length} 条模拟公众反馈${personaFilter ? `（已筛选：${PERSONAS[personaFilter]?.name}）` : ''}，检验关键表述在传播过程中的风险触点`}
         aside={
-          <Segmented
-            size="sm"
-            value={roundFilter}
-            onChange={(v) => setRoundFilter(v)}
-            ariaLabel="按回合筛选评论"
-            options={[
-              { value: 'all', label: '全部' },
-              { value: 'r1_1h', label: ROUND_LABEL.r1_1h },
-              { value: 'r2_6h', label: ROUND_LABEL.r2_6h },
-              { value: 'r3_24h', label: ROUND_LABEL.r3_24h },
-            ]}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            {personaFilter && onClearPersonaFilter && (
+              <Button size="sm" variant="outline" onClick={onClearPersonaFilter}>
+                显示全部角色
+              </Button>
+            )}
+            <Segmented
+              size="sm"
+              value={roundFilter}
+              onChange={(v) => setRoundFilter(v)}
+              ariaLabel="按回合筛选反馈"
+              options={[
+                { value: 'all', label: '全部' },
+                { value: 'r1_1h', label: ROUND_LABEL.r1_1h },
+                { value: 'r2_6h', label: ROUND_LABEL.r2_6h },
+                { value: 'r3_24h', label: ROUND_LABEL.r3_24h },
+              ]}
+            />
+          </div>
         }
       />
 
@@ -72,7 +73,7 @@ export default function BrawlFeed({ comments }: BrawlFeedProps) {
         {filtered.map((c, i) => {
           const personaDef = PERSONAS[c.persona];
           const personaName = personaDef?.name ?? c.persona;
-          const avatar = AVATAR_CHAR[c.persona] ?? '网';
+          const pal = PERSONA_PALETTE[c.persona];
           const parent = c.replyTo ? commentMap.get(c.replyTo) : undefined;
           const sentimentColor =
             c.sentiment <= -0.7 ? 'text-danger' : c.sentiment < -0.2 ? 'text-warn' : 'text-ink-2';
@@ -88,13 +89,12 @@ export default function BrawlFeed({ comments }: BrawlFeedProps) {
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <span
-                    className={`w-7 h-7 rounded-chip flex items-center justify-center text-caption font-bold ${
-                      personaDef?.stance === 'neutral' ? 'bg-well text-ink' : 'bg-ink text-ink-inv'
-                    }`}
+                    className="w-9 h-9 rounded-chip border border-line flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: pal?.softBg ?? '#E6E6E3' }}
                   >
-                    {avatar}
+                    <PersonaSprite id={c.persona} state="idle" size={30} />
                   </span>
                   <span className="text-body font-bold text-ink">{personaName}</span>
                   <Tag tone={personaDef?.stance === 'neutral' ? 'neutral' : 'cobalt'}>{ROUND_LABEL[c.round]}</Tag>
@@ -103,20 +103,20 @@ export default function BrawlFeed({ comments }: BrawlFeedProps) {
                   </span>
                 </div>
                 <span className="text-caption text-ink-2 tabular-nums">
-                  点赞 {c.likes.toLocaleString()} · 扩散 {c.infectCount.toLocaleString()}
+                  认同 {c.likes.toLocaleString()} · 扩散 {c.infectCount.toLocaleString()}
                 </span>
               </div>
 
               {parent && (
                 <div className="rounded-chip bg-stage px-3 py-2 text-caption text-ink-2 truncate">
-                  回复 <span className="font-bold text-ink">{PERSONAS[parent.persona]?.name ?? parent.persona}</span>
+                  回应 <span className="font-bold text-ink">{PERSONAS[parent.persona]?.name ?? parent.persona}</span>
                   ：「{parent.text}」
                 </div>
               )}
 
               {c.injectedTrigger && (
                 <div>
-                  <Tag tone="warn">突发事件刺激：{c.injectedTrigger}</Tag>
+                  <Tag tone="warn">突发情境触发：{c.injectedTrigger}</Tag>
                 </div>
               )}
 
