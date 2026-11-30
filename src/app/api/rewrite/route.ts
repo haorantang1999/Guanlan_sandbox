@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import { RewriteRequestSchema } from '@/lib/contracts/api';
 import { internalError, parseBody } from '@/lib/server/http';
+import { resolveLLMConfig } from '@/lib/server/llmConfig';
 import { issueUsageTicket } from '@/lib/server/usageTicket';
 import { runRewrite } from '@/lib/services/rewrite';
 
@@ -12,7 +13,8 @@ export async function POST(req: Request) {
   const parsed = await parseBody(req, RewriteRequestSchema);
   if (!parsed.ok) return parsed.response;
   try {
-    const result = await runRewrite(parsed.data, { signal: req.signal });
+    const cfg = resolveLLMConfig(req);
+    const result = await runRewrite(parsed.data, { cfg, signal: req.signal });
     const usageTicket = result.usageTokens ? issueUsageTicket('rewrite', result.usageTokens) : undefined;
     return NextResponse.json({ ...result, ...(usageTicket ? { usageTicket } : {}) });
   } catch (e) {

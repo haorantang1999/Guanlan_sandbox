@@ -3,6 +3,7 @@
 import { SimulateRequestSchema } from '@/lib/contracts/api';
 import { hasLLMKey } from '@/lib/llm/client';
 import { jsonError, parseBody } from '@/lib/server/http';
+import { resolveLLMConfig } from '@/lib/server/llmConfig';
 import { issueUsageTicket } from '@/lib/server/usageTicket';
 import { MissingLLMKeyError, runSimulation } from '@/lib/simulation/orchestrator';
 import type { SimulationStreamEvent } from '@/types/sandbox';
@@ -13,7 +14,8 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: Request) {
   const parsed = await parseBody(req, SimulateRequestSchema);
   if (!parsed.ok) return parsed.response;
-  if (!hasLLMKey()) return jsonError(new MissingLLMKeyError().message, 503);
+  const cfg = resolveLLMConfig(req);
+  if (!hasLLMKey(cfg)) return jsonError(new MissingLLMKeyError().message, 503);
 
   const encoder = new TextEncoder();
   const abort = new AbortController();
@@ -31,7 +33,7 @@ export async function POST(req: Request) {
         }
       };
       try {
-        const { totalTokens, elapsedMs } = await runSimulation(parsed.data, send, { signal: abort.signal });
+        const { totalTokens, elapsedMs } = await runSimulation(parsed.data, send, { cfg, signal: abort.signal });
         send({
           type: 'done',
           data: { totalTokens, elapsedMs, ...(totalTokens > 0 ? { ticket: issueUsageTicket('simulate', totalTokens) } : {}) },

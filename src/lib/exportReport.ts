@@ -153,6 +153,52 @@ export function buildMarkdownReport(data: ExportReportInput): string {
   return lines.join('\n');
 }
 
+export function buildTokenDatasetJsonl(data: ExportReportInput): string {
+  // 依据人民词元工厂「将原始素材精炼为高质量脱敏大模型词元资产」定义：
+  // 仅保留可公开事实，剔除标记为「内部脱敏」的敏感条目，输出标准指令微调/评测 JSONL
+  const citableFacts = data.facts
+    .filter((f) => f.citable)
+    .map((f) => `[${f.source}] ${f.statement}`);
+  const lastTele = data.telemetry[data.telemetry.length - 1];
+  const rows: Record<string, unknown>[] = [];
+
+  if (data.draft?.body && data.audit) {
+    rows.push({
+      task: 'crisis_pr_compliance_audit',
+      desensitized: true,
+      citable_facts: citableFacts,
+      input_draft: { title: data.draft.title, body: data.draft.body, channels: data.draft.channels },
+      audit_score: data.audit.score,
+      issues: data.audit.issues.map((i) => ({
+        severity: i.severity,
+        category: i.category,
+        quote: i.quote,
+        problem: i.problem,
+        suggestion: i.suggestion,
+      })),
+      corpus_refs: data.audit.corpusRefs,
+    });
+  }
+
+  if (data.draft?.body && data.rewrite?.body) {
+    rows.push({
+      task: 'crisis_pr_tone_rewrite',
+      desensitized: true,
+      citable_facts: citableFacts,
+      input_v1: data.draft.body,
+      blast_rate_v1: data.rewrite.blastRateBefore ?? lastTele?.blastRate ?? null,
+      output_v2: { title: data.rewrite.title, body: data.rewrite.body },
+      blast_rate_v2_est: data.rewrite.blastRateAfter ?? null,
+      resolved_issues: data.rewrite.resolvedIssues,
+      corpus_refs: data.rewrite.corpusRefs,
+      attestation_tx: data.receipt?.txHash ?? null,
+      merkle_root: data.receipt?.merkleRoot ?? null,
+    });
+  }
+
+  return rows.map((r) => JSON.stringify(r)).join('\n') + (rows.length ? '\n' : '');
+}
+
 export function downloadTextFile(filename: string, content: string, mime = 'text/markdown;charset=utf-8') {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);

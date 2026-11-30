@@ -1,5 +1,6 @@
 // 浏览器端 API 客户端：统一 JSON 请求 / 错误解析 / SSE 流解析（与 UI 解耦）
 
+import { buildLLMHeaders } from '@/store/useSettingsStore';
 import type { SimulationStreamEvent } from '@/types/sandbox';
 
 export class ApiError extends Error {
@@ -23,11 +24,16 @@ async function readError(res: Response): Promise<string> {
   return text.slice(0, 300) || `请求失败 (${res.status})`;
 }
 
-export async function postJSON<T>(url: string, body: unknown, signal?: AbortSignal): Promise<T> {
+export async function postJSON<T>(
+  url: string,
+  body: unknown,
+  signal?: AbortSignal,
+  extraHeaders?: Record<string, string>,
+): Promise<T> {
   const res = await fetch(url, {
     method: 'POST',
     signal,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...buildLLMHeaders(), ...extraHeaders },
     body: JSON.stringify(body),
   });
   if (!res.ok) throw new ApiError(await readError(res), res.status);
@@ -59,7 +65,7 @@ export async function streamSSE(
   const res = await fetch(url, {
     method: 'POST',
     signal,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...buildLLMHeaders() },
     body: JSON.stringify(body),
   });
   if (!res.ok || !res.body) throw new ApiError(await readError(res), res.status);

@@ -1,124 +1,163 @@
 'use client';
 
-// D1 顶部胶囊导航（TopNav）—— 复刻参考图顶栏：圆形像素标 + 锚点胶囊 + 虚线生态胶囊 + 模式切换 + 黑色词元电表 + # 大赛外链
+// D1 顶部胶囊导航（TopNav）—— 顶栏多视图切换（告别长页面下滑）+ 运行模式 + 词元电表 + 密钥设置入口
 
-import Link from 'next/link';
 import { useShallow } from 'zustand/react/shallow';
-import {
-  BRAND_MARK,
-  ECO,
-  EcoSeal,
-  Glyph,
-  PixelMark,
-  Segmented,
-  StatusDot,
-} from '@/components/ui';
+import { BRAND_MARK, Glyph, PixelMark, Segmented, StatusDot } from '@/components/ui';
 import { estimateLiveCost } from '@/lib/billing/tokenMeter';
 import { selectCorpusRefs, useSandboxStore } from '@/store/useSandboxStore';
+import { useSettingsStore } from '@/store/useSettingsStore';
 
-export default function TopNav() {
-  const { mode, setMode, busy, tokenUsage, bill, corpusHits } = useSandboxStore(
+export type CockpitTab = 'overview' | 'workbench' | 'simulation' | 'rewrite' | 'attest';
+
+export interface TopNavProps {
+  activeTab: CockpitTab;
+  onSelectTab: (tab: CockpitTab) => void;
+}
+
+export default function TopNav({ activeTab, onSelectTab }: TopNavProps) {
+  const { mode, setMode, busy, tokenUsage, bill, corpusHits, hasAudit, commentCount, hasRewrite, hasReceipt } =
+    useSandboxStore(
+      useShallow((s) => ({
+        mode: s.mode,
+        setMode: s.setMode,
+        busy: s.busy,
+        tokenUsage: s.tokenUsage,
+        bill: s.bill,
+        corpusHits: selectCorpusRefs(s).length,
+        hasAudit: Boolean(s.audit),
+        commentCount: s.comments.length,
+        hasRewrite: Boolean(s.rewrite),
+        hasReceipt: Boolean(s.receipt),
+      })),
+    );
+
+  const { apiKey, serverKeyConfigured, setModalOpen } = useSettingsStore(
     useShallow((s) => ({
-      mode: s.mode,
-      setMode: s.setMode,
-      busy: s.busy,
-      tokenUsage: s.tokenUsage,
-      bill: s.bill,
-      corpusHits: selectCorpusRefs(s).length,
+      apiKey: s.apiKey,
+      serverKeyConfigured: s.serverStatus.serverKeyConfigured,
+      setModalOpen: s.setModalOpen,
     })),
   );
 
+  const keyReady = Boolean(apiKey.trim()) || serverKeyConfigured;
   const liveTokens = bill?.tokens ?? tokenUsage.audit + tokenUsage.simulate + tokenUsage.rewrite;
   const liveCost = bill?.total ?? estimateLiveCost(tokenUsage, corpusHits);
 
+  const tabs: { id: CockpitTab; label: string; badge?: string; done?: boolean }[] = [
+    { id: 'overview', label: '概览' },
+    { id: 'workbench', label: '推演工作台' },
+    {
+      id: 'simulation',
+      label: '审校与推演',
+      badge: commentCount > 0 ? String(commentCount) : hasAudit ? '一审' : undefined,
+      done: commentCount > 0,
+    },
+    { id: 'rewrite', label: '定调重构', done: hasRewrite },
+    { id: 'attest', label: '存证与词元', done: hasReceipt },
+  ];
+
   return (
-    <header className="flex flex-wrap items-center justify-between gap-2.5 pb-4 border-b border-line">
-      {/* 左：品牌圆标 + 锚点胶囊 */}
-      <div className="flex flex-wrap items-center gap-2">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2.5 h-11 pl-1.5 pr-4 rounded-full bg-ink text-ink-inv hover:bg-[#262626] transition-colors"
-          aria-label="观澜沙盘首页"
-        >
-          <span className="w-8 h-8 rounded-full bg-shell flex items-center justify-center">
-            <PixelMark matrix={BRAND_MARK} cell={2.6} />
-          </span>
-          <span className="text-body font-black tracking-tight">观澜沙盘</span>
-        </Link>
-
-        <nav className="hidden md:flex items-center gap-1.5" aria-label="页面导航">
-          {[
-            { href: '#workbench', label: '工作台' },
-            { href: '#results', label: '推演结果' },
-            { href: '#trust', label: '可信基座' },
-          ].map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="h-10 px-4 rounded-full bg-well text-ink text-caption font-bold inline-flex items-center hover:bg-[#d9d9d4] transition-colors"
-            >
-              {item.label}
-            </a>
-          ))}
-          <Link
-            href="/design"
-            className="h-10 px-4 rounded-full bg-well text-ink text-caption font-bold inline-flex items-center hover:bg-signal hover:text-white transition-colors"
+    <header className="sticky top-0 z-30 -mx-5 sm:-mx-8 px-5 sm:px-8 pt-1 pb-4 bg-shell/95 backdrop-blur-md border-b border-line space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        {/* 左：品牌标识 + 顶栏 5 大功能区胶囊切换 */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onSelectTab('overview')}
+            className="inline-flex items-center gap-2.5 h-11 pl-1.5 pr-4 rounded-full bg-ink text-ink-inv hover:bg-[#262626] transition-colors mr-1"
+            aria-label="返回观澜沙盘概览"
           >
-            组件图录
-          </Link>
-        </nav>
+            <span className="w-8 h-8 rounded-full bg-shell flex items-center justify-center">
+              <PixelMark matrix={BRAND_MARK} cell={2.6} />
+            </span>
+            <span className="text-body font-black tracking-tight">观澜沙盘</span>
+          </button>
 
-        {/* 虚线生态胶囊（参考图 "DISCOVER ALL OUR PRODUCTS" 虚线胶囊） */}
-        <a
-          href="#trust"
-          className="hidden xl:inline-flex items-center gap-2 h-10 px-4 rounded-full border-[1.5px] border-dashed border-ink text-caption font-bold text-ink hover:bg-well transition-colors"
-          title="查看观澜沙盘与人民词元工厂、人民链的对应关系"
-        >
-          <EcoSeal size={15} />
-          <span>人民词元工厂 × 人民链</span>
-        </a>
-      </div>
+          <nav className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="功能区切换">
+            {tabs.map((t) => {
+              const active = activeTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => onSelectTab(t.id)}
+                  className={`h-10 px-4 rounded-full text-caption font-bold inline-flex items-center gap-1.5 transition-colors ${
+                    active
+                      ? 'bg-signal text-white shadow-press'
+                      : 'bg-well text-ink hover:bg-[#d9d9d4]'
+                  }`}
+                >
+                  <span>{t.label}</span>
+                  {t.badge && (
+                    <span
+                      className={`font-mono text-micro px-1.5 py-0.5 rounded-full leading-none tabular-nums ${
+                        active ? 'bg-white/25 text-white' : 'bg-ink text-ink-inv'
+                      }`}
+                    >
+                      {t.badge}
+                    </span>
+                  )}
+                  {!t.badge && t.done && (
+                    <span
+                      className={`w-2 h-2 rounded-full ${active ? 'bg-white' : 'bg-ok'}`}
+                      aria-label="已有结果"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
 
-      {/* 右：运行模式切换 + 黑色词元电表 + # 大赛外链 */}
-      <div className="flex flex-wrap items-center gap-2">
-        <Segmented
-          value={mode}
-          onChange={setMode}
-          disabled={busy}
-          accent="signal"
-          ariaLabel="推演模式切换"
-          options={[
-            { value: 'live', label: '实时推演' },
-            { value: 'replay', label: '路演回放' },
-          ]}
-        />
+        {/* 右：模式切换 + 词元电表（点击切存证与词元）+ 密钥设置按钮 */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented
+            size="sm"
+            value={mode}
+            onChange={setMode}
+            disabled={busy}
+            accent="ink"
+            ariaLabel="推演模式切换"
+            options={[
+              { value: 'live', label: '实时推演' },
+              { value: 'replay', label: '路演回放' },
+            ]}
+          />
 
-        <a
-          href="#results"
-          className="inline-flex items-center gap-2.5 h-10 px-4 rounded-full bg-ink text-ink-inv text-caption font-bold tabular-nums hover:bg-[#262626] transition-colors"
-          title="人民词元工厂 · 实时词元电表"
-        >
-          <StatusDot tone={busy ? 'signal' : 'ok'} live={busy} />
-          <span className="text-ink-3">词元电表</span>
-          <span className="inline-flex items-baseline text-signal-2">
-            <span className="font-sans text-caption font-black mr-0.5">¥</span>
-            <span className="font-pixel text-body font-bold">{liveCost.toFixed(4)}</span>
-          </span>
-          <span className="hidden sm:inline font-mono text-caption text-ink-3">
-            {liveTokens.toLocaleString()} tok
-          </span>
-        </a>
+          <button
+            type="button"
+            onClick={() => onSelectTab('attest')}
+            className="inline-flex items-center gap-2 h-10 px-3.5 rounded-full bg-ink text-ink-inv text-caption font-bold tabular-nums hover:bg-[#262626] transition-colors"
+            title="点击查看词元电表账单与人民链存证"
+          >
+            <StatusDot tone={busy ? 'signal' : 'ok'} live={busy} />
+            <span className="text-ink-3 hidden sm:inline">词元</span>
+            <span className="inline-flex items-baseline text-signal-2">
+              <span className="font-sans text-caption font-black mr-0.5">¥</span>
+              <span className="font-pixel text-body font-bold">{liveCost.toFixed(4)}</span>
+            </span>
+            <span className="hidden xl:inline font-mono text-caption text-ink-3">
+              {liveTokens.toLocaleString()} tok
+            </span>
+          </button>
 
-        <a
-          href={ECO.race.url}
-          target="_blank"
-          rel="noreferrer"
-          aria-label="访问第二届全国人工智能应用创新大赛官网"
-          title="访问大赛官网：ai-race.com.cn"
-          className="w-10 h-10 rounded-full bg-well text-ink inline-flex items-center justify-center hover:bg-ink hover:text-ink-inv transition-colors"
-        >
-          <Glyph name="hash" size={18} />
-        </a>
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
+            className={`inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full text-caption font-bold transition-colors border ${
+              keyReady
+                ? 'bg-shell border-line text-ink hover:border-ink'
+                : 'bg-warn-soft border-warn/40 text-warn hover:bg-warn hover:text-white'
+            }`}
+            title="装配模型 API Key、Base URL 与测试连通性"
+          >
+            <Glyph name="key" size={15} />
+            <span>{keyReady ? '密钥已装配' : '装配密钥'}</span>
+          </button>
+        </div>
       </div>
     </header>
   );

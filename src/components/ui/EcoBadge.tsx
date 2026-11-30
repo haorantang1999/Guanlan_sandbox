@@ -1,33 +1,29 @@
-// 人民数据生态标识：人民词元工厂（平台支持）/ 人民链（可信存证）/ 大赛
-// 说明：不使用任何官方 Logo 图形（避免商标误用），以文字徽记 + 像素印章表达从属关系；
-//       「人民链」相关处一律附带「架构级模拟」说明（诚信约束，见 PRD §5.5-5）。
+// 人民词元工厂 & 人民链 —— 内生能力标识（无外链广告，仅作为产品内部能力机制的视觉印记）
+// 说明：
+//   · 人民词元工厂 = 把原始公关素材精炼加工为可复用高质量词元资产，并按词元/语料调用实时计量分润；
+//   · 人民链 = 权威可信区块链基础设施，提供三审三校 Merkle 哈希树、ECDSA 签发与防篡改验签；
+//   · 人民链字样旁一律附带「架构级模拟」虚线标记（诚信约束）。
 
 import type { ReactNode } from 'react';
 
-export type EcoKind = 'factory' | 'chain' | 'race';
+export type EcoKind = 'factory' | 'chain';
 
-export const ECO: Record<EcoKind, { name: string; role: string; en: string; url?: string; note?: string }> = {
+export const ECO: Record<EcoKind, { name: string; role: string; en: string; note: string }> = {
   factory: {
     name: '人民词元工厂',
-    role: '平台支持',
-    en: 'PEOPLE TOKEN FACTORY',
-    note: '作品提交与词元计量平台',
+    role: '词元精炼与计量',
+    en: 'TOKEN FACTORY PIPELINE',
+    note: '将原始事实与声明精炼为高质量合规语料资产，并按词元/语料分润透明计量',
   },
   chain: {
     name: '人民链',
-    role: '可信存证',
-    en: 'PEOPLE CHAIN',
-    note: '按人民链可信存证标准接口架构级模拟 · 预留 OpenAPI',
-  },
-  race: {
-    name: '第二届全国人工智能应用创新大赛',
-    role: '人民数据 OPC 创业专项赛',
-    en: 'AI-RACE.COM.CN',
-    url: 'https://www.ai-race.com.cn/#/',
+    role: '三审可信存证',
+    en: 'PEOPLE CHAIN ATTESTATION',
+    note: '按人民链可信存证标准构建三叶 Merkle 树与 ECDSA 签发验签（单机架构级模拟，预留 OpenAPI）',
   },
 };
 
-/** 像素印章：2×2 方块中一格为橙色，象征「人民」生态中的一枚可信组件 */
+/** 像素印章：2×2 方块中一格为橙色，象征可信底座中的一枚组件 */
 export function EcoSeal({ size = 20, className = '' }: { size?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 4 4" className={`pixelated shrink-0 ${className}`} aria-hidden>
@@ -38,25 +34,20 @@ export function EcoSeal({ size = 20, className = '' }: { size?: number; classNam
   );
 }
 
-/** 生态徽记（行内） */
+/** 内生能力徽记（纯静态标识，不作为外部广告超链接） */
 export function EcoBadge({ kind, compact = false, className = '' }: { kind: EcoKind; compact?: boolean; className?: string }) {
   const e = ECO[kind];
-  const body: ReactNode = (
-    <>
+  return (
+    <span
+      title={e.note}
+      className={`inline-flex items-center gap-2 rounded-full border border-line bg-shell px-3 ${
+        compact ? 'h-7 text-caption' : 'h-9 text-caption'
+      } ${className}`}
+    >
       <EcoSeal size={compact ? 14 : 18} />
       <span className="font-bold text-ink">{e.name}</span>
       {!compact && <span className="text-ink-3">·</span>}
       {!compact && <span className="text-ink-2">{e.role}</span>}
-    </>
-  );
-  const cls = `inline-flex items-center gap-2 rounded-full border border-line bg-shell px-3 ${compact ? 'h-7 text-caption' : 'h-9 text-caption'} ${className}`;
-  return e.url ? (
-    <a href={e.url} target="_blank" rel="noreferrer" className={`${cls} hover:border-ink transition-colors`}>
-      {body}
-    </a>
-  ) : (
-    <span className={cls} title={e.note}>
-      {body}
     </span>
   );
 }

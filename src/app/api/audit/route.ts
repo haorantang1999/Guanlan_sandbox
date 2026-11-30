@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import { AuditRequestSchema } from '@/lib/contracts/api';
 import { internalError, parseBody } from '@/lib/server/http';
+import { resolveLLMConfig } from '@/lib/server/llmConfig';
 import { issueUsageTicket } from '@/lib/server/usageTicket';
 import { runAudit } from '@/lib/services/audit';
 
@@ -12,7 +13,8 @@ export async function POST(req: Request) {
   const parsed = await parseBody(req, AuditRequestSchema);
   if (!parsed.ok) return parsed.response;
   try {
-    const result = await runAudit(parsed.data, { signal: req.signal });
+    const cfg = resolveLLMConfig(req);
+    const result = await runAudit(parsed.data, { cfg, signal: req.signal });
     const usageTicket = result.usageTokens ? issueUsageTicket('audit', result.usageTokens) : undefined;
     return NextResponse.json({ ...result, ...(usageTicket ? { usageTicket } : {}) });
   } catch (e) {

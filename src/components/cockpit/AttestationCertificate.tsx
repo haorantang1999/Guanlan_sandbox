@@ -1,7 +1,9 @@
 'use client';
 
-// D14 人民链三审三校存证证书与词元电表（AttestationCertificate）
-// 诚信约束：人民链字样旁固定附带虚线 SimulatedMark「架构级模拟 · 非真实上链」
+// D14 人民链三审三校存证证书 + 人民词元工厂词元电表与脱敏词元资产导出
+// 有机融入：
+//   · 人民链：三审哈希锚定 + ECDSA 验签 + 一键「防篡改演练（改一字即拦截）」；
+//   · 人民词元工厂：分阶段词元消耗账本 + 主流语料分润 + 一键导出脱敏词元资产包 (.jsonl)。
 
 import { useState } from 'react';
 import { Button, Callout, EcoBadge, MonoLabel, Panel, SimulatedMark, Tag } from '@/components/ui';
@@ -11,8 +13,10 @@ export interface AttestationCertificateProps {
   receipt: AttestationReceipt;
   bill: TokenBill | null;
   onVerify: () => Promise<VerifyResult>;
+  onTamperDemo?: () => Promise<VerifyResult>;
   onExportMarkdown: () => void;
   onExportJson: () => void;
+  onExportTokenJsonl?: () => void;
 }
 
 const METER_SOURCE_LABEL: Record<NonNullable<TokenBill['meterSource']>, string> = {
@@ -25,32 +29,37 @@ export default function AttestationCertificate({
   receipt,
   bill,
   onVerify,
+  onTamperDemo,
   onExportMarkdown,
   onExportJson,
+  onExportTokenJsonl,
 }: AttestationCertificateProps) {
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<VerifyResult | null>(null);
+  const [loading, setLoading] = useState<'verify' | 'tamper' | null>(null);
+  const [result, setResult] = useState<{ mode: 'verify' | 'tamper'; data: VerifyResult } | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
-  const handleVerify = async () => {
-    setLoading(true);
+  const runCheck = async (mode: 'verify' | 'tamper') => {
+    setLoading(mode);
     setErr(null);
     try {
-      setResult(await onVerify());
+      const fn = mode === 'tamper' && onTamperDemo ? onTamperDemo : onVerify;
+      setResult({ mode, data: await fn() });
     } catch (e) {
       setResult(null);
       setErr(e instanceof Error ? e.message : '验签请求失败');
     } finally {
-      setLoading(false);
+      setLoading(null);
     }
   };
 
   const hashRows = [
-    { label: '一审 · 事实合规 Hash', value: receipt.auditHash },
-    { label: '二审 · 压测报告 Hash', value: receipt.simulationHash },
-    ...(receipt.rewriteHash ? [{ label: '三审 · 定调重写 Hash', value: receipt.rewriteHash }] : []),
-    { label: 'Merkle Root', value: receipt.merkleRoot, highlight: true },
+    { label: '一审 · 事实合规 Hash（绑定事实清单 + V1 + 审校结果）', value: receipt.auditHash },
+    { label: '二审 · 压测报告 Hash（绑定评论流 + 突发变量 + 遥测）', value: receipt.simulationHash },
+    ...(receipt.rewriteHash ? [{ label: '三审 · 定调重写 Hash（绑定 V2 稿与语料引用）', value: receipt.rewriteHash }] : []),
+    { label: 'Merkle Root（三审根哈希）', value: receipt.merkleRoot, highlight: true },
   ];
+
+  const vr = result?.data;
 
   return (
     <Panel tone="shell" className="border-[1.5px] border-ink space-y-6">
@@ -64,47 +73,46 @@ export default function AttestationCertificate({
               {receipt.keyId ? `平台密钥 ${receipt.keyId}` : '预录制快照'}
             </span>
           </div>
-          <h3 className="text-h2 text-ink">人民链 · 三审三校可信存证回执</h3>
+          <h3 className="text-h2 text-ink">人民链 · 三审三校可信存证与词元账本</h3>
           <p className="text-caption text-ink-2">
-            AI 决策全链路哈希存证与人民词元工厂计量结算 · 已预留人民链 OpenAPI 对接接口
+            一审事实核查、二审舆论压测与三审定调重构均已锚定至 Merkle 哈希树，支持原文复算防篡改验真与脱敏词元资产导出
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="ink" icon="shield" onClick={handleVerify} disabled={loading}>
-            {loading ? '验签中…' : '一键密码学验签'}
+          <Button variant="ink" icon="shield" onClick={() => void runCheck('verify')} disabled={loading !== null}>
+            {loading === 'verify' ? '验签中…' : '一键密码学验签'}
           </Button>
-          <Button variant="ghost" icon="download" onClick={onExportMarkdown}>
-            导出复盘报告 (.md)
-          </Button>
-          <Button variant="ghost" icon="download" onClick={onExportJson}>
-            导出快照 (.json)
-          </Button>
+          {onTamperDemo && (
+            <Button variant="dashed" icon="bolt" onClick={() => void runCheck('tamper')} disabled={loading !== null}>
+              {loading === 'tamper' ? '演练中…' : '防篡改演练（改一字验真）'}
+            </Button>
+          )}
         </div>
       </div>
 
       {/* 验签结果 */}
-      {(result || err) && (
+      {(vr || err) && (
         <div className="space-y-2.5">
-          <Callout tone={result?.valid ? 'ok' : 'danger'}>
-            {result ? `${result.valid ? '校验通过' : '校验异常'}：${result.detail}` : err}
+          <Callout tone={vr?.valid ? 'ok' : 'danger'}>
+            {vr
+              ? result?.mode === 'tamper'
+                ? `防篡改演练命中拦截（已模拟在初稿末尾篡改 1 字）：${vr.detail}`
+                : `${vr.valid ? '校验通过' : '校验异常'}：${vr.detail}`
+              : err}
           </Callout>
-          {result && (
+          {vr && (
             <div className="flex flex-wrap gap-2">
               {(
                 [
-                  ['Merkle', result.merkleValid],
-                  ['TxHash', result.txValid],
-                  ['ECDSA', result.signatureValid],
-                  ['平台签发', result.trustedSigner],
-                  ['原文复算', result.contentValid],
+                  ['Merkle', vr.merkleValid],
+                  ['TxHash', vr.txValid],
+                  ['ECDSA', vr.signatureValid],
+                  ['平台签发', vr.trustedSigner],
+                  ['原文复算', vr.contentValid],
                 ] as const
               ).map(([k, v]) => (
-                <Tag
-                  key={k}
-                  tone={v === null ? 'dashed' : v ? 'ok' : 'danger'}
-                  className="font-mono"
-                >
+                <Tag key={k} tone={v === null ? 'dashed' : v ? 'ok' : 'danger'} className="font-mono">
                   {k}: {v === null ? '未提供' : v ? 'OK' : 'ERR'}
                 </Tag>
               ))}
@@ -113,7 +121,7 @@ export default function AttestationCertificate({
         </div>
       )}
 
-      {/* 证书主体：左=三审哈希链 + 3D 区块图，右=词元电表 */}
+      {/* 主体：左 = 人民链三审哈希链，右 = 人民词元工厂电表与资产导出 */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 rounded-panel bg-stage p-5 space-y-4">
           <div className="flex items-center justify-between">
@@ -124,10 +132,7 @@ export default function AttestationCertificate({
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
             <div className="sm:col-span-8 space-y-2.5">
               {hashRows.map((row) => (
-                <div
-                  key={row.label}
-                  className="rounded-card bg-shell border border-line px-3.5 py-2.5 space-y-0.5"
-                >
+                <div key={row.label} className="rounded-card bg-shell border border-line px-3.5 py-2.5 space-y-0.5">
                   <div className="text-caption text-ink-3">{row.label}</div>
                   <div
                     className={`font-mono text-caption truncate ${row.highlight ? 'font-bold text-signal-deep' : 'text-ink'}`}
@@ -150,7 +155,6 @@ export default function AttestationCertificate({
             </div>
           </div>
 
-          {/* TxHash 黑底胶囊 */}
           <div className="rounded-card bg-ink text-ink-inv px-4 py-3 flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <span className="text-caption text-ink-3 mr-2">人民链模拟 TxHash</span>
@@ -162,9 +166,9 @@ export default function AttestationCertificate({
           </div>
         </div>
 
-        {/* 右：词元电表 */}
-        {bill && (
-          <div className="lg:col-span-5 rounded-panel bg-stage p-5 flex flex-col justify-between space-y-5">
+        {/* 右：词元电表 + 词元资产导出 */}
+        <div className="lg:col-span-5 rounded-panel bg-stage p-5 flex flex-col justify-between space-y-5">
+          {bill ? (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <EcoBadge kind="factory" compact />
@@ -175,7 +179,7 @@ export default function AttestationCertificate({
                 <div>
                   <span className="text-caption text-ink-3 block">本次推演结算总额</span>
                   <span className="text-caption text-ink-2 tabular-nums">
-                    共消耗 {bill.tokens.toLocaleString()} 词元
+                    共加工消耗 {bill.tokens.toLocaleString()} 词元
                   </span>
                 </div>
                 <span className="flex items-baseline tabular-nums text-ink">
@@ -200,25 +204,45 @@ export default function AttestationCertificate({
                   </div>
                 ))}
               </div>
-            </div>
 
-            <div className="pt-3 border-t border-line space-y-1.5 text-caption text-ink-2 tabular-nums">
-              <div className="flex items-center justify-between">
-                <span>算力费用</span>
-                <span className="font-mono font-bold text-ink">¥{bill.computeCost.toFixed(4)}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span>主流价值语料分润</span>
-                <span className="font-mono font-bold text-signal-deep">¥{bill.corpusRoyalty.toFixed(4)}</span>
-              </div>
-              {bill.meterSource && (
-                <div className="pt-1 text-caption text-ink-3">
-                  计量来源：{METER_SOURCE_LABEL[bill.meterSource]}
+              <div className="pt-2 border-t border-line space-y-1 text-caption text-ink-2 tabular-nums">
+                <div className="flex items-center justify-between">
+                  <span>算力成本（¥0.02 / 千词元）</span>
+                  <span className="font-mono font-bold text-ink">¥{bill.computeCost.toFixed(4)}</span>
                 </div>
+                <div className="flex items-center justify-between">
+                  <span>主流价值语料分润（¥0.15 / 条）</span>
+                  <span className="font-mono font-bold text-signal-deep">¥{bill.corpusRoyalty.toFixed(4)}</span>
+                </div>
+                {bill.meterSource && (
+                  <div className="pt-1 text-caption text-ink-3">
+                    计量来源：{METER_SOURCE_LABEL[bill.meterSource]}
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="text-body text-ink-2">暂无词元账单数据</div>
+          )}
+
+          {/* 资产沉淀导出：对齐人民词元工厂「精炼数据集」定位 */}
+          <div className="pt-3 border-t border-line space-y-2">
+            <MonoLabel>ASSET EXPORT · 沉淀复用</MonoLabel>
+            <div className="flex flex-wrap gap-2">
+              {onExportTokenJsonl && (
+                <Button variant="signal" size="sm" icon="download" onClick={onExportTokenJsonl}>
+                  脱敏词元资产 (.jsonl)
+                </Button>
               )}
+              <Button variant="ghost" size="sm" icon="download" onClick={onExportMarkdown}>
+                复盘报告 (.md)
+              </Button>
+              <Button variant="ghost" size="sm" icon="download" onClick={onExportJson}>
+                完整快照 (.json)
+              </Button>
             </div>
           </div>
-        )}
+        </div>
       </div>
     </Panel>
   );

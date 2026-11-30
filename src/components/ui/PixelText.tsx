@@ -1,99 +1,51 @@
 'use client';
 
-// 像素字：把任意文字（含中文）在小字号下栅格化，再按方块放大绘制 —— 复刻参考图 "PIXEL RISE" 的像素巨字
-// 不依赖像素中文字体文件；SSR/首帧以同尺寸普通文字占位，挂载后替换为像素 SVG；读屏器读取 aria-label。
+// 品牌压印立体字效（BrandWordmark）+ 像素图形（PixelMark）
+// 说明：中文笔画复杂，低分辨率像素栅格会导致识别困难；改用「超粗黑体 + 词元橙硬边立体投影 + 硬件铭牌角标」
+//       实现 100% 清晰可读且具工业硬件压印质感的主标。
 
-import { useEffect, useState } from 'react';
-
-interface Run {
-  x: number;
-  y: number;
-  w: number;
-}
-
-function rasterize(text: string, fontPx: number, weight: number, family: string, threshold: number) {
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return null;
-  const font = `${weight} ${fontPx}px ${family}`;
-  ctx.font = font;
-  const w = Math.max(1, Math.ceil(ctx.measureText(text).width));
-  const h = Math.ceil(fontPx * 1.15);
-  canvas.width = w;
-  canvas.height = h;
-  ctx.font = font;
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#000';
-  ctx.fillText(text, 0, h / 2 + 0.5);
-  const data = ctx.getImageData(0, 0, w, h).data;
-  const runs: Run[] = [];
-  for (let y = 0; y < h; y++) {
-    let start = -1;
-    for (let x = 0; x <= w; x++) {
-      const on = x < w && data[(y * w + x) * 4 + 3] > threshold;
-      if (on && start < 0) start = x;
-      if (!on && start >= 0) {
-        runs.push({ x: start, y, w: x - start });
-        start = -1;
-      }
-    }
-  }
-  return { w, h, runs };
-}
-
-export interface PixelTextProps {
+export interface BrandWordmarkProps {
   text: string;
-  /** 每个像素方块的显示尺寸（px） */
-  cell?: number;
-  /** 栅格化字号：越小越「像素」，中文建议 12–16 */
-  grid?: number;
-  weight?: number;
-  color?: string;
+  /** 硬件型号铭牌，如 "GL-01" */
+  code?: string;
+  size?: 'md' | 'lg';
   className?: string;
-  family?: string;
-  /** 方块间留缝（0–0.4），增强点阵感 */
-  gap?: number;
 }
 
-export function PixelText({
-  text,
-  cell = 6,
-  grid = 14,
-  weight = 900,
-  color = 'currentColor',
-  className = '',
-  family = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif',
-  gap = 0.12,
-}: PixelTextProps) {
-  const [shape, setShape] = useState<ReturnType<typeof rasterize>>(null);
-
-  useEffect(() => {
-    setShape(rasterize(text, grid, weight, family, 110));
-  }, [text, grid, weight, family]);
-
-  if (!shape) {
-    return (
-      <span className={`inline-block font-black ${className}`} style={{ fontSize: grid * cell, lineHeight: 1.15, color }}>
-        {text}
-      </span>
-    );
-  }
-
-  const inset = gap / 2;
+export function BrandWordmark({ text, code = 'GL-01', size = 'lg', className = '' }: BrandWordmarkProps) {
+  const isLg = size === 'lg';
   return (
-    <svg
-      role="img"
-      aria-label={text}
-      className={`pixelated inline-block ${className}`}
-      width={shape.w * cell}
-      height={shape.h * cell}
-      viewBox={`0 0 ${shape.w} ${shape.h}`}
-      fill={color}
-    >
-      {shape.runs.map((r, i) => (
-        <rect key={i} x={r.x + inset} y={r.y + inset} width={r.w - gap} height={1 - gap} />
-      ))}
-    </svg>
+    <div className={`inline-flex items-start gap-3 select-none ${className}`}>
+      <div className="relative inline-block">
+        {/* 底层硬边橙色立体偏移投影 */}
+        <span
+          aria-hidden
+          className={`pointer-events-none absolute font-black tracking-tight text-signal ${
+            isLg ? 'text-[56px] sm:text-[68px] leading-[1.02] translate-x-[4px] translate-y-[4px]' : 'text-[40px] leading-[1.05] translate-x-[3px] translate-y-[3px]'
+          }`}
+        >
+          {text}
+        </span>
+        {/* 顶层纯黑超粗字面，带细白描边分离层次 */}
+        <span
+          className={`relative font-black tracking-tight text-ink ${
+            isLg ? 'text-[56px] sm:text-[68px] leading-[1.02]' : 'text-[40px] leading-[1.05]'
+          }`}
+          style={{ WebkitTextStroke: '1px #FAFAF8', paintOrder: 'stroke fill' }}
+        >
+          {text}
+        </span>
+      </div>
+
+      {/* 工业铭牌角标 + 像素阶梯 */}
+      <div className="flex flex-col items-start gap-1.5 pt-1">
+        <span className="inline-flex items-center gap-1 rounded-chip bg-ink text-ink-inv px-2 py-0.5 font-pixel text-micro font-bold tracking-wider">
+          <span className="w-1.5 h-1.5 bg-signal inline-block" />
+          {code}
+        </span>
+        <PixelMark matrix={PIXEL_STAIRS} cell={4} />
+      </div>
+    </div>
   );
 }
 
@@ -147,5 +99,5 @@ export const BRAND_MARK = [
   '..####..',
 ];
 
-/** 像素阶梯（参考图 "7" 的橙色像素台阶），用于区块角落装饰 */
+/** 像素阶梯（参考图橙色像素台阶），用于主标与角落装饰 */
 export const PIXEL_STAIRS = ['oooooo', '....oo', '...oo.', '..oo..', '.oo...', 'oo....'];

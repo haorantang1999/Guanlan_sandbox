@@ -8,10 +8,10 @@ import Link from 'next/link';
 import {
   BRAND_MARK,
   Bracket,
+  BrandWordmark,
   Button,
   Callout,
   Divider,
-  ECO,
   EcoBadge,
   FieldLabel,
   Glyph,
@@ -21,7 +21,6 @@ import {
   Panel,
   PIXEL_STAIRS,
   PixelMark,
-  PixelText,
   RISK_LEVELS,
   SectionHeader,
   Segmented,
@@ -139,7 +138,7 @@ export default function DesignCatalogPage() {
                 <Bracket current={1} total={1} />
                 <MonoLabel>TOKEN INDUSTRIAL DESIGN SYSTEM</MonoLabel>
               </div>
-              <PixelText text="词元工业" cell={5} grid={14} color="#0D0D0D" />
+              <BrandWordmark text="词元工业" code="SPEC V1.1" />
               <h1 className="text-h1 sm:text-display text-ink">设计落款与组件图录</h1>
               <p className="text-body-lg text-ink-2 max-w-2xl">
                 观澜沙盘前端视觉规范与可交互组件总览。文档见 <code className="font-mono text-body">design/01_设计落款.md</code> 与{' '}
@@ -149,7 +148,6 @@ export default function DesignCatalogPage() {
             <div className="flex flex-wrap items-center gap-2">
               <EcoBadge kind="factory" />
               <EcoBadge kind="chain" />
-              <EcoBadge kind="race" />
             </div>
           </div>
         </Panel>
@@ -233,9 +231,9 @@ export default function DesignCatalogPage() {
           />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <Panel tone="stage" className="lg:col-span-5 space-y-5">
-              <MonoLabel>PIXEL TEXT & MARKS</MonoLabel>
+              <MonoLabel>WORDMARK & PIXEL MARKS</MonoLabel>
               <div className="flex flex-wrap items-end gap-5">
-                <PixelText text="观澜" cell={5} grid={14} color="#0D0D0D" />
+                <BrandWordmark text="观澜" code="GL-01" size="md" />
                 <PixelMark matrix={BRAND_MARK} cell={7} />
                 <PixelMark matrix={PIXEL_STAIRS} cell={6} />
               </div>
@@ -248,7 +246,7 @@ export default function DesignCatalogPage() {
             </Panel>
 
             <Panel tone="stage" className="lg:col-span-7 space-y-4">
-              <MonoLabel>22 GLYPHS · 1.75px STROKE</MonoLabel>
+              <MonoLabel>{GLYPH_NAMES.length} GLYPHS · 1.75px STROKE</MonoLabel>
               <div className="grid grid-cols-4 sm:grid-cols-6 gap-2.5">
                 {GLYPH_NAMES.map((name) => (
                   <div
@@ -387,13 +385,6 @@ export default function DesignCatalogPage() {
             en="BUSINESS ORGANISMS · LIVE SAMPLE"
             title="业务组件实景图录"
             desc="以下组件直接由「餐饮连锁·食品安全事件」真实预录制快照渲染，保持与指挥舱完全一致"
-            aside={
-              <a href={ECO.race.url} target="_blank" rel="noreferrer">
-                <Button variant="ink" size="sm" iconRight="arrow-up-right">
-                  大赛官网
-                </Button>
-              </a>
-            }
           />
 
           <AuditTarget audit={SAMPLE.audit} />

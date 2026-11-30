@@ -1,9 +1,7 @@
 'use client';
 
 // D7 行动坞（ActionDock）+ 状态提示栈（StatusStack）+ D15 二次复测对比条（RetestBanner）
-// HCI 交互优化：
-//   · 动态主推「下一步」按钮（自动高亮橙色 signal），已完成步骤显示 ✓ 标记；
-//   · 点击步骤运行后自动平滑滚动至对应输出区，消除「点完按钮不知结果在哪」的割裂感。
+// 顶部切换式工作流联动：点击任意步骤执行后自动切换至对应结果功能区，无需长页面下滑
 
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -19,29 +17,28 @@ import { runAttest, runAudit, runReplay, runRewrite, runSimulation } from '@/lib
 import { LIMITS } from '@/lib/contracts/limits';
 import { checkAction, type WorkflowAction } from '@/lib/domain/workflow';
 import { selectWorkflowSnapshot, useSandboxStore } from '@/store/useSandboxStore';
+import { useSettingsStore } from '@/store/useSettingsStore';
 import { getPreset } from '@data/demo_presets';
+import type { CockpitTab } from './TopNav';
 
 const LIVE_STEPS: {
   num: number;
   action: WorkflowAction;
   label: string;
-  anchor: string;
+  targetTab: CockpitTab;
   run: () => Promise<boolean>;
 }[] = [
-  { num: 1, action: 'audit', label: '左脑审校', anchor: 'step-audit', run: runAudit },
-  { num: 2, action: 'simulate', label: '舆论推演', anchor: 'step-sim', run: runSimulation },
-  { num: 3, action: 'rewrite', label: '定调重写', anchor: 'step-rewrite', run: runRewrite },
-  { num: 4, action: 'attest', label: '生成存证', anchor: 'step-attest', run: runAttest },
+  { num: 1, action: 'audit', label: '左脑审校', targetTab: 'simulation', run: runAudit },
+  { num: 2, action: 'simulate', label: '舆论推演', targetTab: 'simulation', run: runSimulation },
+  { num: 3, action: 'rewrite', label: '定调重写', targetTab: 'rewrite', run: runRewrite },
+  { num: 4, action: 'attest', label: '生成存证', targetTab: 'attest', run: runAttest },
 ];
 
-function scrollToAnchor(id: string) {
-  requestAnimationFrame(() => {
-    const el = document.getElementById(id) ?? document.getElementById('results');
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
+export interface ActionDockProps {
+  onNavigate?: (tab: CockpitTab) => void;
 }
 
-export function ActionDock() {
+export function ActionDock({ onNavigate }: ActionDockProps) {
   const snapshot = useSandboxStore(useShallow(selectWorkflowSnapshot));
   const { mode, busy, replaySpeed, setReplaySpeed, signerName, setSignerName, presetName, hasReceipt } =
     useSandboxStore(
@@ -57,7 +54,6 @@ export function ActionDock() {
       })),
     );
 
-  // 动态计算当前推荐的「下一步」
   const nextRecommended: WorkflowAction | null = !snapshot.auditCurrent
     ? 'audit'
     : !snapshot.simulationComplete || !snapshot.simulationCurrent
@@ -77,25 +73,25 @@ export function ActionDock() {
   };
 
   const handleRunStep = async (step: (typeof LIVE_STEPS)[number]) => {
-    if (step.action === 'simulate') scrollToAnchor('results');
+    if (step.action === 'simulate') onNavigate?.(step.targetTab);
     const ok = await step.run();
-    if (ok) scrollToAnchor(step.anchor);
+    if (ok) onNavigate?.(step.targetTab);
   };
 
   const handleRunReplay = () => {
-    scrollToAnchor('results');
+    onNavigate?.('simulation');
     void runReplay();
   };
 
   return (
     <section
       aria-label="推演控制栏"
-      className="sticky bottom-4 z-30 rounded-panel bg-ink text-ink-inv px-5 py-4 shadow-lift flex flex-wrap items-center justify-between gap-3"
+      className="rounded-panel bg-ink text-ink-inv px-5 py-3.5 shadow-lift flex flex-wrap items-center justify-between gap-3"
     >
       <div className="flex flex-wrap items-center gap-2">
         {mode === 'replay' ? (
           <>
-            <Button variant="signal" size="lg" icon="play" disabled={busy} onClick={handleRunReplay}>
+            <Button variant="signal" size="md" icon="play" disabled={busy} onClick={handleRunReplay}>
               一键回放完整四步推演（{presetName ?? '默认剧本'}）
             </Button>
             <div className="bg-shell/10 rounded-full p-1 inline-flex">
@@ -124,7 +120,7 @@ export function ActionDock() {
                 onClick={() => void handleRunStep(step)}
                 disabled={!g.ok}
                 title={g.ok ? (isNext ? `推荐下一步：${step.label}` : step.label) : g.reason}
-                className={`h-11 px-4 rounded-full text-body font-bold inline-flex items-center gap-2 transition-colors disabled:opacity-35 disabled:cursor-not-allowed ${
+                className={`h-10 px-4 rounded-full text-caption font-bold inline-flex items-center gap-2 transition-colors disabled:opacity-35 disabled:cursor-not-allowed ${
                   isNext
                     ? 'bg-signal text-white hover:bg-signal-deep shadow-press'
                     : done
@@ -133,7 +129,7 @@ export function ActionDock() {
                 }`}
               >
                 {done ? (
-                  <Glyph name="check" size={16} className="text-ok" strokeWidth={2.5} />
+                  <Glyph name="check" size={15} className="text-ok" strokeWidth={2.5} />
                 ) : (
                   <Bracket
                     current={step.num}
@@ -164,6 +160,7 @@ export function ActionDock() {
 
 export function StatusStack() {
   const snapshot = useSandboxStore(useShallow(selectWorkflowSnapshot));
+  const setModalOpen = useSettingsStore((s) => s.setModalOpen);
   const { busy, streaming, error, setError, hasAudit, hasSim, elapsedMs, mode } = useSandboxStore(
     useShallow((s) => ({
       busy: s.busy,
@@ -180,9 +177,14 @@ export function StatusStack() {
   const stale =
     !busy &&
     ((hasAudit && !snapshot.auditCurrent) || (hasSim && snapshot.simulationComplete && !snapshot.simulationCurrent));
+  const isKeyError = Boolean(error && /LLM_API_KEY|密钥|401/.test(error));
+
+  if (!busy && !stale && !error && !(mode === 'live' && elapsedMs !== null && snapshot.simulationComplete)) {
+    return null;
+  }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       {busy && streaming && (
         <Callout tone="live">
           <span className="inline-flex items-center gap-2">
@@ -194,7 +196,7 @@ export function StatusStack() {
 
       {stale && (
         <Callout tone="warn">
-          初稿或事实清单已修改，下方审校/推演结果对应的是修改前的版本，请重新执行后再存证（防止「审 A 稿、发 B 稿」）。
+          初稿或事实清单已修改，已有审校/推演结果对应的是修改前版本，请重新执行后再存证（防止「审 A 稿、发 B 稿」）。
         </Callout>
       )}
 
@@ -209,13 +211,20 @@ export function StatusStack() {
         <Callout
           tone="danger"
           action={
-            <button
-              type="button"
-              onClick={() => setError(null)}
-              className="text-caption font-bold underline shrink-0"
-            >
-              关闭
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              {isKeyError && (
+                <Button size="sm" variant="ink" icon="key" onClick={() => setModalOpen(true)}>
+                  立即装配密钥
+                </Button>
+              )}
+              <button
+                type="button"
+                onClick={() => setError(null)}
+                className="text-caption font-bold underline shrink-0"
+              >
+                关闭
+              </button>
+            </div>
           }
         >
           {error}

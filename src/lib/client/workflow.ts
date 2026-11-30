@@ -261,6 +261,22 @@ export async function verifyReceipt(): Promise<VerifyResult> {
   return postJSON<VerifyResult>('/api/attest/verify', { receipt: s.receipt, ...(payload ? { payload } : {}) });
 }
 
+/** 防篡改演练：故意篡改初稿正文的 1 个字符后提交验签，现场验证人民链 Merkle 原文复算拦截 */
+export async function verifyTamperDemo(): Promise<VerifyResult> {
+  const s = store();
+  if (!s.receipt) throw new Error('尚无存证回执');
+  const payload = buildPayload();
+  if (!payload) throw new Error('缺少三审原文，无法执行防篡改演练');
+  const mutated: AttestationPayload = {
+    ...payload,
+    audit: {
+      ...payload.audit,
+      draft: { ...payload.audit.draft, body: `${payload.audit.draft.body}（已篡改一字）` },
+    },
+  };
+  return postJSON<VerifyResult>('/api/attest/verify', { receipt: s.receipt, payload: mutated });
+}
+
 // ---------- 路演回放 ----------
 
 export async function runReplay(): Promise<void> {
