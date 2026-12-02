@@ -90,6 +90,13 @@ ok(verifyForge.json?.signatureValid === false, '篡改签发人 → 签名失效
 const legacy = await post('/api/attest/verify', { receipt: s.receipt });
 ok(legacy.json?.valid === true && legacy.json?.trustedSigner === false, '旧版预录制快照回执兼容校验');
 
+const statusRes = await fetch(`${BASE}/api/attest/status`);
+const statusJson = await statusRes.json().catch(() => null);
+ok(
+  statusRes.status === 200 && Boolean(statusJson?.keyId) && statusJson?.keyId === receipt?.keyId,
+  '存证状态接口返回当前平台密钥指纹（与回执一致）',
+);
+
 if (audit.json?.usageTicket) {
   const fakeTicket = { ...audit.json.usageTicket, tokens: 999999 };
   const att2 = await post('/api/attest', { payload, usageTickets: [fakeTicket], stageUsage: { audit: 1 } });

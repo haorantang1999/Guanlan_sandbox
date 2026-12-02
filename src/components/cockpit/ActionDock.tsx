@@ -35,7 +35,7 @@ const LIVE_STEPS: {
 ];
 
 export interface ActionDockProps {
-  onNavigate?: (tab: CockpitTab) => void;
+  onNavigate?: (tab: CockpitTab, opts?: { simSub?: 'roster' | 'audit' | 'telemetry' | 'feed' }) => void;
 }
 
 export function ActionDock({ onNavigate }: ActionDockProps) {
@@ -73,13 +73,17 @@ export function ActionDock({ onNavigate }: ActionDockProps) {
   };
 
   const handleRunStep = async (step: (typeof LIVE_STEPS)[number]) => {
-    if (step.action === 'simulate') onNavigate?.(step.targetTab);
+    if (step.action === 'simulate') onNavigate?.(step.targetTab, { simSub: 'roster' });
     const ok = await step.run();
-    if (ok) onNavigate?.(step.targetTab);
+    if (ok) {
+      if (step.action === 'audit') onNavigate?.(step.targetTab, { simSub: 'audit' });
+      else if (step.action === 'simulate') onNavigate?.(step.targetTab, { simSub: 'roster' });
+      else onNavigate?.(step.targetTab);
+    }
   };
 
   const handleRunReplay = () => {
-    onNavigate?.('simulation');
+    onNavigate?.('simulation', { simSub: 'roster' });
     void runReplay();
   };
 

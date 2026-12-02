@@ -9,7 +9,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   Bracket,
   Button,
-  MonoLabel,
   Panel,
   PERSONA_PALETTE,
   PersonaSprite,

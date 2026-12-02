@@ -3,6 +3,7 @@
 // 所有动作通过 useSandboxStore.getState() 读取最新状态，避免 React 闭包陈旧值问题。
 
 import { useSandboxStore, selectCorpusRefs, selectWorkflowSnapshot } from '@/store/useSandboxStore';
+import { useAttestLedgerStore } from '@/store/useAttestLedgerStore';
 import { checkAction, type WorkflowAction } from '@/lib/domain/workflow';
 import { inputFingerprint } from '@/lib/domain/facts';
 import { extractReplacement } from '@/lib/audit/tabooScanner';
@@ -156,6 +157,16 @@ export async function runSimulation(): Promise<boolean> {
   }
 }
 
+// ---------- 组合编排：一审 + 二审连跑 ----------
+
+/** 从推演工作台一键启动：先执行一审左脑合规审校，通过后自动衔接二审 6 类模拟公众 3 轮压测 */
+export async function runAuditAndSimulate(): Promise<{ audited: boolean; simulated: boolean }> {
+  const audited = await runAudit();
+  if (!audited) return { audited: false, simulated: false };
+  const simulated = await runSimulation();
+  return { audited: true, simulated };
+}
+
 // ---------- Step 3 ----------
 
 export async function runRewrite(): Promise<boolean> {
@@ -203,7 +214,7 @@ export async function retestWithRewrite(): Promise<void> {
 
 // ---------- Step 4 ----------
 
-function buildPayload(): AttestationPayload | null {
+export function buildCurrentAttestationPayload(): AttestationPayload | null {
   const s = store();
   if (!s.audit) return null;
   return {
@@ -213,15 +224,29 @@ function buildPayload(): AttestationPayload | null {
   };
 }
 
+function recordReceiptToLedger(receipt: AttestationReceipt, bill: TokenBill | null, payload: AttestationPayload | null) {
+  const s = store();
+  const preset = s.activePresetId ? getPreset(s.activePresetId) : undefined;
+  useAttestLedgerStore.getState().addRecord({
+    presetName: preset?.name,
+    draftTitle: s.draft.title || '未命名声明',
+    factCount: s.factItems.length,
+    citableFactCount: s.factItems.filter((f) => f.citable).length,
+    receipt,
+    bill,
+    payload,
+  });
+}
+
 async function requestAttestation(
   signal: AbortSignal,
   meterSourceHint?: 'replay_snapshot',
-): Promise<{ receipt: AttestationReceipt; bill: TokenBill }> {
+): Promise<{ receipt: AttestationReceipt; bill: TokenBill; payload: AttestationPayload }> {
   const s = store();
-  const payload = buildPayload();
+  const payload = buildCurrentAttestationPayload();
   if (!payload) throw new Error('缺少一审结果，无法存证');
   const tickets = Object.values(s.usageTickets).filter((t): t is UsageTicket => Boolean(t));
-  return postJSON<{ receipt: AttestationReceipt; bill: TokenBill }>(
+  const res = await postJSON<{ receipt: AttestationReceipt; bill: TokenBill }>(
     '/api/attest',
     {
       payload,
@@ -233,6 +258,7 @@ async function requestAttestation(
     },
     signal,
   );
+  return { ...res, payload };
 }
 
 export async function runAttest(): Promise<boolean> {
@@ -241,9 +267,10 @@ export async function runAttest(): Promise<boolean> {
   store().setPhase('attested');
   store().setStreaming('Step 4/4 生成三审三校 Merkle 哈希链与 ECDSA 签发回执…');
   try {
-    const { receipt, bill } = await requestAttestation(c.signal);
+    const { receipt, bill, payload } = await requestAttestation(c.signal);
     store().setReceipt(receipt);
     store().setBill(bill);
+    recordReceiptToLedger(receipt, bill, payload);
     return true;
   } catch (e) {
     fail(e);
@@ -253,19 +280,27 @@ export async function runAttest(): Promise<boolean> {
   }
 }
 
+/** 独立核验任意存证回执（可选携带三审原文复算内容哈希） */
+export async function verifyCustomAttestation(
+  receipt: AttestationReceipt,
+  payload?: AttestationPayload,
+): Promise<VerifyResult> {
+  return postJSON<VerifyResult>('/api/attest/verify', { receipt, ...(payload ? { payload } : {}) });
+}
+
 /** 一键验签：携带三审原文，服务端复算内容哈希 */
 export async function verifyReceipt(): Promise<VerifyResult> {
   const s = store();
   if (!s.receipt) throw new Error('尚无存证回执');
-  const payload = buildPayload();
-  return postJSON<VerifyResult>('/api/attest/verify', { receipt: s.receipt, ...(payload ? { payload } : {}) });
+  const payload = buildCurrentAttestationPayload();
+  return verifyCustomAttestation(s.receipt, payload ?? undefined);
 }
 
 /** 防篡改演练：故意篡改初稿正文的 1 个字符后提交验签，现场验证人民链 Merkle 原文复算拦截 */
 export async function verifyTamperDemo(): Promise<VerifyResult> {
   const s = store();
   if (!s.receipt) throw new Error('尚无存证回执');
-  const payload = buildPayload();
+  const payload = buildCurrentAttestationPayload();
   if (!payload) throw new Error('缺少三审原文，无法执行防篡改演练');
   const mutated: AttestationPayload = {
     ...payload,
@@ -274,7 +309,7 @@ export async function verifyTamperDemo(): Promise<VerifyResult> {
       draft: { ...payload.audit.draft, body: `${payload.audit.draft.body}（已篡改一字）` },
     },
   };
-  return postJSON<VerifyResult>('/api/attest/verify', { receipt: s.receipt, payload: mutated });
+  return verifyCustomAttestation(s.receipt, mutated);
 }
 
 // ---------- 路演回放 ----------
@@ -317,7 +352,11 @@ export async function runReplay(): Promise<void> {
         signal: c.signal,
         injectEvents: savedInjects,
         // 用回放后实际展示的数据（含突发变量叠加）现场存证，回执与页面内容严格一致
-        attest: () => requestAttestation(c.signal, 'replay_snapshot'),
+        attest: async () => {
+          const res = await requestAttestation(c.signal, 'replay_snapshot');
+          recordReceiptToLedger(res.receipt, res.bill, res.payload);
+          return { receipt: res.receipt, bill: res.bill };
+        },
       },
     );
   } catch (e) {
