@@ -2,9 +2,9 @@
 
 // 视图 5 完整工作区：存证与词元中心（AttestStudio）
 // 4 大可交互子功能区（顶栏分段切换，零长页面下滑）：
-//   1. 三审存证与记录簿：签发人设置 + 三审锚点进度 + 人民链三审证书 + 本地存证历史账本
+//   1. 三审存证与记录簿：签发人设置 + 三审锚点进度 + 可信存证链三审证书 + 本地存证历史账本
 //   2. 防篡改验真台：交互式「亲手改一字」防篡改实验 + 外部回执 JSON/快照上传独立验签 + 平台密钥与 OpenAPI 槽位
-//   3. 词元电表与信源库：实时电表拆解 + OPC 规模化成本测算器 + 人民信源主流价值语料库命中追踪
+//   3. 词元电表与信源库：实时电表拆解 + 规模化成本测算器 + 权威信源主流价值语料库命中追踪
 //   4. 脱敏词元资产：三段清洗流水线 + 实时 .jsonl 预览/复制/下载 + 可信底座内生机制
 
 import { useEffect, useMemo, useState } from 'react';
@@ -242,7 +242,7 @@ function VerificationLab({
           level={2}
           index="LAB 01"
           en="INTERACTIVE TAMPER VERIFICATION"
-          title="亲手改一字 · 人民链防篡改实验台"
+          title="亲手改一字 · 可信存证防篡改实验台"
           desc="尝试修改下方已封存声明正文中的任意一个字，或冒改签发人姓名，点击提交复算即可现场观察 Merkle 哈希与 ECDSA 签名的实时拦截机制"
           aside={
             <div className="flex flex-wrap items-center gap-2">
@@ -439,13 +439,13 @@ function VerificationLab({
         )}
       </Panel>
 
-      {/* C. 平台签发密钥与人民链 OpenAPI 预留状态 */}
+      {/* C. 平台签发密钥与外部存证链 OpenAPI 预留状态 */}
       {keyStatus && (
         <Panel tone="stage" className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <MonoLabel>PLATFORM SIGNING IDENTITY · 密钥与接口槽位</MonoLabel>
-              <h3 className="text-h3 text-ink mt-0.5">平台签发密钥指纹与人民链适配状态</h3>
+              <h3 className="text-h3 text-ink mt-0.5">平台签发密钥指纹与外部存证接口适配状态</h3>
             </div>
             <SimulatedMark>单机 crypto 架构级模拟 · 非真实上链</SimulatedMark>
           </div>
@@ -614,8 +614,8 @@ export default function AttestStudio({
             <SectionHeader
               level={2}
               index="STAGE 04"
-              en="PEOPLE CHAIN × TOKEN FACTORY"
-              title="人民链三审封存与词元结算台"
+              en="TRUST CHAIN × TOKEN WORKSHOP"
+              title="三审封存与词元结算台"
               desc="将当前会话的一审事实合规、二审舆论压测与三审定调重构原文求哈希锚定为 Merkle 树，同步出具服务端复核词元账单"
               aside={
                 <div className="flex flex-wrap items-center gap-2">
@@ -859,7 +859,7 @@ export default function AttestStudio({
         />
       )}
 
-      {/* 子视图 3：词元电表、OPC 成本测算与人民信源语料库 */}
+      {/* 子视图 3：词元电表、规模化成本测算与权威信源语料库 */}
       {sub === 'meter' && <TokenMeterStudio />}
 
       {/* 子视图 4：脱敏词元资产车间 + 内生底座架构 */}

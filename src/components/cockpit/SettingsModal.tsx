@@ -2,7 +2,7 @@
 
 // 模型与密钥装配弹窗（SettingsModal）
 // 支持：厂商快捷预设（DeepSeek / Qwen / MiniMax / OpenAI 兼容）、API Key 显隐切换、
-//       一键测试连通性（/api/llm/test）、服务端 .env 状态感知、人民链 OpenAPI 预留装配槽。
+//       一键测试连通性（/api/llm/test）、服务端 .env 状态感知、外部存证链 OpenAPI 预留装配槽。
 
 import { useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
@@ -243,12 +243,12 @@ export default function SettingsModal() {
           </Callout>
         )}
 
-        {/* 人民链 OpenAPI 预留装配槽（渐进披露） */}
+        {/* 外部存证链 OpenAPI 预留装配槽（渐进披露） */}
         <div className="rounded-card border border-dashed border-ink-3 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <Glyph name="chain" size={16} />
-              <span className="text-body font-bold text-ink">人民链 OpenAPI 接入槽位</span>
+              <span className="text-body font-bold text-ink">外部存证链 OpenAPI 接入槽位</span>
               <SimulatedMark>当前走单机架构级模拟</SimulatedMark>
             </div>
             <Button size="sm" variant="ghost" onClick={() => setShowChainSlot((v) => !v)}>
@@ -258,16 +258,16 @@ export default function SettingsModal() {
           {showChainSlot && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div>
-                <FieldLabel>人民链 OpenAPI Endpoint（预留）</FieldLabel>
+                <FieldLabel>存证链 OpenAPI Endpoint（预留）</FieldLabel>
                 <TextInput
                   value={peopleChainEndpoint}
                   onChange={(e) => patch({ peopleChainEndpoint: e.target.value })}
-                  placeholder="待官方开放接口后填入"
+                  placeholder="待接入外部存证接口后填入"
                   className="font-mono text-caption"
                 />
               </div>
               <div>
-                <FieldLabel>人民链接入密钥（预留）</FieldLabel>
+                <FieldLabel>存证链接入密钥（预留）</FieldLabel>
                 <TextInput
                   type="password"
                   value={peopleChainKey}

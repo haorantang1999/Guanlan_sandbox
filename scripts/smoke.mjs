@@ -21,7 +21,7 @@ function assert(cond, label) {
 }
 
 // 1. 区块链三审存证 + ECDSA 独立验签
-console.log('=== 1. 人民链三审三校存证与 ECDSA 验签 ===');
+console.log('=== 1. 可信存证链三审三校存证与 ECDSA 验签 ===');
 const sha256 = (d) => crypto.createHash('sha256').update(d, 'utf8').digest('hex');
 function merkleRoot(leaves) {
   if (!leaves.length) return sha256('');
@@ -54,7 +54,7 @@ verifier.update(root3, 'utf8');
 const verified = verifier.verify(publicKey, signature, 'hex');
 
 assert(merkleRoot([auditHash, simHash, rewriteHash]) === root3, '三叶 Merkle 根确定性一致');
-assert(txHash.startsWith('pxl_') && txHash.length === 44, `人民链 TxHash 格式合法 (${txHash.slice(0, 16)}…)`);
+assert(txHash.startsWith('pxl_') && txHash.length === 44, `模拟存证 TxHash 格式合法 (${txHash.slice(0, 16)}…)`);
 assert(verified === true, 'prime256v1 ECDSA 独立验签通过');
 
 // 2. 词元电表（与 src/lib/billing/tokenMeter.ts 口径一致：¥0.02/千词元 + ¥0.15/条语料）

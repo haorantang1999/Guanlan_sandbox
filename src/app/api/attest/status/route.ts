@@ -15,6 +15,6 @@ export async function GET() {
     keyId: key.keyId,
     publicKeyPem: key.publicKeyPem,
     persistentEnvConfigured: Boolean(process.env.ATTEST_PRIVATE_KEY_PEM?.trim()),
-    openApiSlot: 'attestViaPeopleChain (预留人民链 OpenAPI 适配槽)',
+    openApiSlot: 'attestViaPeopleChain (预留外部存证链 OpenAPI 适配槽)',
   });
 }

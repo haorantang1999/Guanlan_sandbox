@@ -1,9 +1,9 @@
 'use client';
 
-// D14 人民链三审三校存证证书 + 人民词元工厂词元电表与脱敏词元资产导出
+// D14 可信存证链三审三校存证证书 + 词元工坊词元电表与脱敏词元资产导出
 // 有机融入：
-//   · 人民链：三审哈希锚定 + ECDSA 验签 + 一键「防篡改演练（改一字即拦截）」；
-//   · 人民词元工厂：分阶段词元消耗账本 + 主流语料分润 + 一键导出脱敏词元资产包 (.jsonl)。
+//   · 可信存证链：三审哈希锚定 + ECDSA 验签 + 一键「防篡改演练（改一字即拦截）」；
+//   · 词元工坊：分阶段词元消耗账本 + 主流语料分润 + 一键导出脱敏词元资产包 (.jsonl)。
 
 import { useState } from 'react';
 import { Button, Callout, EcoBadge, MonoLabel, Panel, SimulatedMark, Tag } from '@/components/ui';
@@ -73,7 +73,7 @@ export default function AttestationCertificate({
               {receipt.keyId ? `平台密钥 ${receipt.keyId}` : '预录制快照'}
             </span>
           </div>
-          <h3 className="text-h2 text-ink">人民链 · 三审三校可信存证与词元账本</h3>
+          <h3 className="text-h2 text-ink">可信存证链 · 三审三校可信存证与词元账本</h3>
           <p className="text-caption text-ink-2">
             一审事实核查、二审舆论压测与三审定调重构均已锚定至 Merkle 哈希树，支持原文复算防篡改验真与脱敏词元资产导出
           </p>
@@ -121,7 +121,7 @@ export default function AttestationCertificate({
         </div>
       )}
 
-      {/* 主体：左 = 人民链三审哈希链，右 = 人民词元工厂电表与资产导出 */}
+      {/* 主体：左 = 三审哈希链，右 = 词元工坊电表与资产导出 */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 rounded-panel bg-stage p-5 space-y-4">
           <div className="flex items-center justify-between">
@@ -148,7 +148,7 @@ export default function AttestationCertificate({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/visuals/chain-blocks.png"
-                alt="人民链三审三校区块示意"
+                alt="可信存证链三审三校区块示意"
                 className="w-40 h-40 object-contain select-none drop-shadow-[0_14px_20px_rgba(13,13,13,0.14)]"
               />
               <span className="text-caption text-ink-3 text-center mt-1">一审 · 二审 · 三审链式封存</span>
@@ -157,7 +157,7 @@ export default function AttestationCertificate({
 
           <div className="rounded-card bg-ink text-ink-inv px-4 py-3 flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
-              <span className="text-caption text-ink-3 mr-2">人民链模拟 TxHash</span>
+              <span className="text-caption text-ink-3 mr-2">存证链模拟 TxHash</span>
               <span className="font-mono text-caption font-bold text-signal-2 break-all">{receipt.txHash}</span>
             </div>
             <span className="text-caption text-ink-inv/80 tabular-nums">
@@ -225,7 +225,7 @@ export default function AttestationCertificate({
             <div className="text-body text-ink-2">暂无词元账单数据</div>
           )}
 
-          {/* 资产沉淀导出：对齐人民词元工厂「精炼数据集」定位 */}
+          {/* 资产沉淀导出：对齐词元工坊「精炼数据集」定位 */}
           <div className="pt-3 border-t border-line space-y-2">
             <MonoLabel>ASSET EXPORT · 沉淀复用</MonoLabel>
             <div className="flex flex-wrap gap-2">

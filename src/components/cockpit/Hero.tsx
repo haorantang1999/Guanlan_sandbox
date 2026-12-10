@@ -1,6 +1,6 @@
 'use client';
 
-// D2 概览首屏（Hero）—— 清晰立体「观澜」主标 + 透明 3D 推演机 + 人民词元工厂/人民链有机四阶流转图
+// D2 概览首屏（Hero）—— 清晰立体「观澜」主标 + 透明 3D 推演机 + 词元工坊/可信存证链有机四阶流转图
 // 彻底移除外部推广链接与广告横幅，改为「直接驱动软件功能区」的交互式总览大厅
 
 import {
@@ -33,7 +33,7 @@ const PIPELINE_STEPS: {
   {
     num: '01',
     title: '左脑查证审校',
-    capability: '词元工厂 · 查证验证',
+    capability: '词元工坊 · 查证验证',
     desc: '比对已核实事实清单与雷区词典，阻断数据幻觉与脱敏事实外泄。',
     tab: 'workbench',
   },
@@ -46,15 +46,15 @@ const PIPELINE_STEPS: {
   },
   {
     num: '03',
-    title: '人民信源定调重构',
-    capability: '词元工厂 · 人民信源',
+    title: '权威信源定调重构',
+    capability: '词元工坊 · 权威信源',
     desc: '调用主流价值语料范式重写 V2 稿，支持采纳后二次入沙盘复测。',
     tab: 'rewrite',
   },
   {
     num: '04',
     title: '三审存证与词元资产',
-    capability: '人民链 × 词元电表',
+    capability: '可信存证链 × 词元电表',
     desc: '三叶 Merkle 防篡改验签，按词元与语料分润出账，沉淀脱敏词元集。',
     tab: 'attest',
     simulated: true,
@@ -99,7 +99,7 @@ export function Hero({ onNavigate }: HeroProps) {
                 发声之前，先过沙盘。
               </h1>
               <p className="text-body-lg text-ink-2 max-w-xl">
-                将危机公关从「事后舆情监测」前移至「事前压力测试」：融合人民词元工厂的语料精炼与词元电表计量，及人民链三审三校可信存证机制，让每一次公开发声先在数字沙盘零风险试错。
+                将危机公关从「事后舆情监测」前移至「事前压力测试」：融合词元工坊的语料精炼与词元电表计量，及三审三校 Merkle 可信存证机制，让每一次公开发声先在数字沙盘零风险试错。
               </p>
             </div>
 
@@ -143,7 +143,7 @@ export function Hero({ onNavigate }: HeroProps) {
               <span className="font-sans text-h3 font-black text-ok">%</span>
             </div>
             <MonoLabel className="block">BLAST RATE REVERSAL</MonoLabel>
-            <p className="text-caption text-ink-2">经人民信源语料重构 V2 稿后，典型场景爆雷率显著回落</p>
+            <p className="text-caption text-ink-2">经权威信源语料重构 V2 稿后，典型场景爆雷率显著回落</p>
           </div>
 
           <div className="rounded-card bg-shell/90 backdrop-blur-sm border border-line p-4 space-y-1">
@@ -169,7 +169,7 @@ export function Hero({ onNavigate }: HeroProps) {
         </div>
       </Panel>
 
-      {/* 四阶可信闭环直达卡（有机融入人民词元工厂与人民链机制，点击直接切换至对应功能区） */}
+      {/* 四阶可信闭环直达卡（有机融入词元工坊与可信存证链机制，点击直接切换至对应功能区） */}
       <section aria-label="四阶可信推演闭环" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {PIPELINE_STEPS.map((st) => (
           <button

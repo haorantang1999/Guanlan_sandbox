@@ -1,8 +1,8 @@
-// 人民词元工厂 & 人民链 —— 内生能力标识（无外链广告，仅作为产品内部能力机制的视觉印记）
+// 词元工坊 & 可信存证链 —— 内生能力标识（无外链广告，仅作为产品内部能力机制的视觉印记）
 // 说明：
-//   · 人民词元工厂 = 把原始公关素材精炼加工为可复用高质量词元资产，并按词元/语料调用实时计量分润；
-//   · 人民链 = 权威可信区块链基础设施，提供三审三校 Merkle 哈希树、ECDSA 签发与防篡改验签；
-//   · 人民链字样旁一律附带「架构级模拟」虚线标记（诚信约束）。
+//   · 词元工坊 = 把原始公关素材精炼加工为可复用高质量词元资产，并按词元/语料调用实时计量分润；
+//   · 可信存证链 = 密码学可信存证机制，提供三审三校 Merkle 哈希树、ECDSA 签发与防篡改验签；
+//   · 可信存证链字样旁一律附带「架构级模拟」虚线标记（诚信约束）。
 
 import type { ReactNode } from 'react';
 
@@ -10,16 +10,16 @@ export type EcoKind = 'factory' | 'chain';
 
 export const ECO: Record<EcoKind, { name: string; role: string; en: string; note: string }> = {
   factory: {
-    name: '人民词元工厂',
+    name: '词元工坊',
     role: '词元精炼与计量',
-    en: 'TOKEN FACTORY PIPELINE',
+    en: 'TOKEN WORKSHOP PIPELINE',
     note: '将原始事实与声明精炼为高质量合规语料资产，并按词元/语料分润透明计量',
   },
   chain: {
-    name: '人民链',
+    name: '可信存证链',
     role: '三审可信存证',
-    en: 'PEOPLE CHAIN ATTESTATION',
-    note: '按人民链可信存证标准构建三叶 Merkle 树与 ECDSA 签发验签（单机架构级模拟，预留 OpenAPI）',
+    en: 'TRUST CHAIN ATTESTATION',
+    note: '构建三叶 Merkle 树与 ECDSA 签发验签（单机架构级模拟，预留 OpenAPI）',
   },
 };
 

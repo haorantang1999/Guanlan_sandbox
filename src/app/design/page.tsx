@@ -82,12 +82,12 @@ const TYPE_SCALE = [
   { token: 'display-xl', spec: '96/88 · 700 像素（纯数字）', cls: 'font-pixel text-display-xl', sample: '86' },
   { token: 'display', spec: '64/68 · 900', cls: 'text-display', sample: '发声之前，先过沙盘。' },
   { token: 'h1', spec: '40/46 · 900', cls: 'text-h1', sample: '事实底座与声明初稿工作台' },
-  { token: 'h2', spec: '28/36 · 800', cls: 'text-h2', sample: '人民链 · 三审三校可信存证回执' },
+  { token: 'h2', spec: '28/36 · 800', cls: 'text-h2', sample: '可信存证链 · 三审三校可信存证回执' },
   { token: 'h3', spec: '20/28 · 700', cls: 'text-h3', sample: '舆论失控风险仪与感染扩散图' },
   { token: 'body-lg', spec: '16/28 · 500', cls: 'text-body-lg', sample: '声明正文与模拟网民发言采用 16px 大正文，保证长句可读性。' },
   { token: 'body', spec: '14/24 · 400', cls: 'text-body', sample: '一般说明文案、审校建议与卡片正文采用 14px，行高 24px。' },
   { token: 'caption', spec: '12/18 · 500（中文最小）', cls: 'text-caption', sample: '标签、时间戳、辅助说明文字，全站中文不小于 12px。' },
-  { token: 'micro', spec: '11/16 · 500 等宽大写（仅英文/数字）', cls: 'font-mono text-micro uppercase text-ink-3', sample: 'PEOPLE TOKEN FACTORY · STEP 01' },
+  { token: 'micro', spec: '11/16 · 500 等宽大写（仅英文/数字）', cls: 'font-mono text-micro uppercase text-ink-3', sample: 'TOKEN WORKSHOP · STEP 01' },
 ];
 
 export default function DesignCatalogPage() {

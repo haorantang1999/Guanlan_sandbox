@@ -1,6 +1,6 @@
 'use client';
 
-// D8 一审 · 左脑合规审校与句级狙击标靶（AuditTarget）—— 对应人民词元工厂「查证验证」基座
+// D8 一审 · 左脑合规审校与句级狙击标靶（AuditTarget）—— 对应词元工坊「查证验证」基座
 
 import { motion } from 'framer-motion';
 import { Button, EcoSeal, MonoLabel, Panel, SectionHeader, Tag } from '@/components/ui';

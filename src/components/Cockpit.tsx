@@ -2,7 +2,7 @@
 
 // E1 指挥舱（Cockpit）—— 顶栏多视图切换式桌面级 Web App 架构（彻底告别一直往下滑的长页面）
 // 5 大顶栏功能区：概览 / 推演工作台 / 审校与推演 / 定调重构 / 存证与词元
-// 内置：模型与密钥装配弹窗（SettingsModal）、工作台→推演直通发射台、完整的人民链存证与词元工厂工作区
+// 内置：模型与密钥装配弹窗（SettingsModal）、工作台→推演直通发射台、完整的可信存证与词元工坊工作区
 
 import { useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
@@ -328,7 +328,7 @@ function RewriteView({ onNavigate }: { onNavigate: (tab: CockpitTab, opts?: { si
         <h2 className="text-h2 text-ink">尚未生成三审定调重构稿（V2）</h2>
         <p className="text-body text-ink-2 max-w-lg mx-auto">
           {rewriteGuard.ok
-            ? '已完成前置审校/推演，现在可调用人民信源主流价值语料按四段范式重构 V2 稿。'
+            ? '已完成前置审校/推演，现在可调用权威信源主流价值语料按四段范式重构 V2 稿。'
             : rewriteGuard.reason}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3">
@@ -358,7 +358,7 @@ function RewriteView({ onNavigate }: { onNavigate: (tab: CockpitTab, opts?: { si
           <MonoLabel>STAGE 03 · TONE RECONSTRUCTION</MonoLabel>
         </span>
         <Button size="sm" variant="ink" iconRight="arrow-right" onClick={() => onNavigate('attest')}>
-          前往人民链存证与词元中心
+          前往可信存证与词元中心
         </Button>
       </div>
       <RetestBanner />

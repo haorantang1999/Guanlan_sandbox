@@ -20,7 +20,7 @@ describe('canonicalJSON', () => {
   });
 });
 
-describe('人民链三审三校存证 v2', () => {
+describe('可信存证链三审三校存证 v2', () => {
   it('生成的回执可通过完整验签（含原文复算 + 平台签发）', () => {
     const payload = payloadFromSnapshot();
     const receipt = generateAttestation(payload, '测试签发人');

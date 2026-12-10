@@ -33,7 +33,7 @@ describe('resolveLLMConfig（页面密钥装配）', () => {
   });
 });
 
-describe('buildTokenDatasetJsonl（人民词元工厂脱敏词元资产导出）', () => {
+describe('buildTokenDatasetJsonl（词元工坊脱敏词元资产导出）', () => {
   it('剔除不可公开的内部脱敏事实，产出合法 JSONL 两行', () => {
     const snap = REPLAY_SNAPSHOTS.food_safety;
     const jsonl = buildTokenDatasetJsonl({

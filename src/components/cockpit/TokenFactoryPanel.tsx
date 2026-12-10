@@ -1,7 +1,7 @@
 'use client';
 
-// 人民词元工厂工作区：
-//   1. TokenMeterStudio（词元电表与信源分润）：实时分阶段成本拆解 + HMAC 票据核验态 + OPC 规模化成本测算滑块 + 人民信源主流价值语料库命中追踪
+// 词元工坊工作区：
+//   1. TokenMeterStudio（词元电表与信源分润）：实时分阶段成本拆解 + HMAC 票据核验态 + 规模化成本测算滑块 + 权威信源主流价值语料库命中追踪
 //   2. TokenAssetWorkshop（脱敏词元资产车间）：自动剔除「内部脱敏」事实的清洗流水线 + 实时 .jsonl 预览 + 一键复制/导出
 
 import { useMemo, useState } from 'react';
@@ -41,7 +41,7 @@ const CORPUS_TYPE_META: Record<CorpusEntry['type'], { label: string; tone: 'sign
 
 type CorpusFilter = 'all' | CorpusEntry['type'];
 
-/** 子视图 3：词元电表、OPC 成本测算器与人民信源语料库 */
+/** 子视图 3：词元电表、规模化成本测算器与权威信源语料库 */
 export function TokenMeterStudio() {
   const { bill, tokenUsage, usageTickets, audit, rewrite } = useSandboxStore(
     useShallow((s) => ({
@@ -89,7 +89,7 @@ export function TokenMeterStudio() {
     },
     {
       key: 'corpus',
-      label: `人民信源主流语料分润（${corpusRefs.length} 条）`,
+      label: `权威信源主流语料分润（${corpusRefs.length} 条）`,
       tokens: corpusRefs.length,
       cost: liveRoyalty,
       hasTicket: corpusRefs.length > 0,
@@ -127,7 +127,7 @@ export function TokenMeterStudio() {
         <SectionHeader
           level={2}
           index="METER 01"
-          en="PEOPLE TOKEN FACTORY · REALTIME METERING"
+          en="TOKEN WORKSHOP · REALTIME METERING"
           title="实时词元电表与分润账本"
           desc="每一阶段的词元加工算力与主流价值语料引用分润透明可追溯，服务端签发 HMAC 计量票据防止虚报用量"
           aside={<EcoBadge kind="factory" compact />}
@@ -232,7 +232,7 @@ export function TokenMeterStudio() {
             <MonoLabel>OPC UNIT ECONOMICS · 成本测算</MonoLabel>
             <h3 className="text-h3 text-ink mt-0.5">词元工厂规模化成本与语料分润测算器</h3>
             <p className="text-caption text-ink-2 mt-0.5">
-              拖动参数即可测算政务/企业公关团队按月开展事前压力测试的算力支出与人民信源语料分润规模
+              拖动参数即可测算政务/企业公关团队按月开展事前压力测试的算力支出与权威信源语料分润规模
             </p>
           </div>
           <Tag tone="ink">按真实计价规则实时计算</Tag>
@@ -319,7 +319,7 @@ export function TokenMeterStudio() {
             </div>
 
             <div className="rounded-card bg-signal-soft border border-signal/30 p-4 space-y-1">
-              <span className="text-caption text-signal-deep font-bold block">月度人民信源语料分润</span>
+              <span className="text-caption text-signal-deep font-bold block">月度权威信源语料分润</span>
               <div className="font-mono text-h3 font-bold text-signal-deep tabular-nums">
                 ¥{monthlyRoyalty.toFixed(2)}
               </div>
@@ -331,12 +331,12 @@ export function TokenMeterStudio() {
         </div>
       </Panel>
 
-      {/* 3. 人民信源主流价值语料库与本次命中追踪 */}
+      {/* 3. 权威信源主流价值语料库与本次命中追踪 */}
       <Panel tone="stage" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <MonoLabel>MAINSTREAM CORPUS · 语料溯源</MonoLabel>
-            <h3 className="text-h3 text-ink mt-0.5">人民信源主流价值语料库（共 {CORPUS_LIST.length} 条）</h3>
+            <h3 className="text-h3 text-ink mt-0.5">权威信源主流价值语料库（共 {CORPUS_LIST.length} 条）</h3>
             <p className="text-caption text-ink-2 mt-0.5">
               一审合规审校与三审定调重构自动检索本库；橙框高亮条目为本次推演已命中并计入分润（¥0.15/条）的语料
             </p>
@@ -507,7 +507,7 @@ export function TokenAssetWorkshop({
           </div>
           <p className="text-body font-bold text-ink-inv">结构化词元资产包</p>
           <p className="text-caption text-ink-3">
-            含合规审校标注（audit）与定调重构对照（rewrite），并绑定人民链 Merkle Root 溯源
+            含合规审校标注（audit）与定调重构对照（rewrite），并绑定 Merkle Root 溯源
           </p>
         </div>
       </div>

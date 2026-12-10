@@ -190,9 +190,9 @@ export async function replaySnapshot(
   handlers.setStageUsage?.('rewrite', usage.rewrite);
   if (!(await sleep(delayMs * 1.8))) return false;
 
-  // 阶段5：人民链三审三校存证 + 词元电表
+  // 阶段5：三审三校可信存证 + 词元电表
   handlers.setPhase('attested');
-  handlers.setStreaming?.('Step 4/4 生成人民链三审三校 Merkle 存证与词元电表账单…');
+  handlers.setStreaming?.('Step 4/4 生成三审三校 Merkle 存证与词元电表账单…');
   let attested: { receipt: AttestationReceipt; bill: TokenBill } | null = null;
   try {
     attested = (await opts.attest?.()) ?? null;

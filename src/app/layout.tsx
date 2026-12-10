@@ -2,9 +2,9 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: '观澜沙盘 · 危机公关舆论攻防推演 | 人民词元工厂 × 人民链',
+  title: '观澜沙盘 · 危机公关舆论攻防推演 | 词元工坊 × 可信存证链',
   description:
-    '发声之前，先过沙盘。基于人民词元工厂平台、对齐人民链可信存证标准的危机公关事前推演智能体 —— 第二届全国人工智能应用创新大赛 · 人民数据 OPC 创业专项赛参赛作品',
+    '发声之前，先过沙盘。集词元精炼计量、权威语料定调与 Merkle 可信存证于一体的危机公关事前压力测试工作台。',
 };
 
 export const viewport: Viewport = {

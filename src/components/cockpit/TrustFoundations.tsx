@@ -1,7 +1,7 @@
 'use client';
 
 // D16 可信基座映射（TrustFoundations）+ D17 页脚（SiteFooter）
-// 无外部广告超链接；聚焦说明「人民词元工厂（精炼词元资产 + 人民信源 + 词元电表）」与「人民链（三审存证与防篡改）」如何内嵌于产品
+// 无外部广告超链接；聚焦说明「词元工坊（精炼词元资产 + 权威信源 + 词元电表）」与「可信存证链（三审存证与防篡改）」如何内嵌于产品
 
 import Link from 'next/link';
 import {
@@ -34,23 +34,23 @@ const FOUNDATIONS: {
   },
   {
     num: '02',
-    base: '人民信源底座',
+    base: '权威信源底座',
     en: 'MAINSTREAM CORPUS RAG',
     step: '内嵌于 ③ 定调重构',
     detail: '检索主流价值语料与权威表述规范，按「真诚共情→坦诚事实→明确担责→长效整改」重构 V2 声明并标注溯源 ID。',
   },
   {
     num: '03',
-    base: '人民链可信存证',
-    en: 'PEOPLE CHAIN ATTESTATION',
+    base: '可信存证链锚定',
+    en: 'TRUST CHAIN ATTESTATION',
     step: '内嵌于 ④ 三审封存',
-    detail: '对一审合规、二审压测、三审定稿原文规范化求哈希并构建 Merkle 树 + ECDSA 签发验真，预留人民链 OpenAPI 装配槽。',
+    detail: '对一审合规、二审压测、三审定稿原文规范化求哈希并构建 Merkle 树 + ECDSA 签发验真，预留外部存证链 OpenAPI 装配槽。',
     simulated: true,
   },
   {
     num: '04',
     base: '词元电表与资产沉淀',
-    en: 'TOKEN FACTORY METERING',
+    en: 'TOKEN WORKSHOP METERING',
     step: '贯穿全链路计费',
     detail: '服务端签发 HMAC 计量票据复核词元与语料分润（¥0.02/千词元 + ¥0.15/条语料），并一键沉淀脱敏词元资产 (.jsonl)。',
   },
@@ -62,7 +62,7 @@ export function TrustFoundations() {
       <SectionHeader
         level={2}
         index="ARCHITECTURE"
-        en="TOKEN FACTORY × PEOPLE CHAIN"
+        en="TOKEN WORKSHOP × TRUST CHAIN"
         title="可信底座内生机制"
         desc="把「词元精炼加工、信源定调、透明分润计量」与「三审哈希存证、原文防篡改验真」直接融入四步推演流程"
         aside={
@@ -121,7 +121,7 @@ export function SiteFooter() {
             <PixelMark matrix={BRAND_MARK} cell={2.4} ink="#FAFAF8" accent="#FF5A1F" />
           </span>
           <span>
-            <strong className="text-ink">观澜沙盘</strong> · 危机公关事前压力测试工作台 · 诚信声明：人民链存证当前为单机 crypto 架构级模拟（非真实上链）；推演为事前压力测试（非舆情预测）。
+            <strong className="text-ink">观澜沙盘</strong> · 危机公关事前压力测试工作台 · 诚信声明：可信存证当前为单机 crypto 架构级模拟（非真实上链）；推演为事前压力测试（非舆情预测）。
           </span>
         </div>
         <Link href="/design">

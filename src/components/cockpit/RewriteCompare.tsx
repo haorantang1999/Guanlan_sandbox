@@ -1,6 +1,6 @@
 'use client';
 
-// D13 公关定调重写与风险逆转（RewriteCompare）—— 对应人民词元工厂「人民信源底座」
+// D13 公关定调重写与风险逆转（RewriteCompare）—— 对应词元工坊「权威信源底座」
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
@@ -54,7 +54,7 @@ export default function RewriteCompare({
               {rewrite.mode === 'local_fallback' && <Tag tone="dashed">本地模板</Tag>}
               <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-shell px-2.5 h-6 text-caption text-ink-2">
                 <EcoSeal size={12} />
-                <span>人民信源底座</span>
+                <span>权威信源底座</span>
               </span>
             </div>
             <h3 className="text-h2 text-ink">{rewrite.title}</h3>
@@ -161,7 +161,7 @@ export default function RewriteCompare({
         </div>
       </div>
 
-      {/* 已化解雷点 + 人民信源底座语料引用 */}
+      {/* 已化解雷点 + 权威信源底座语料引用 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {rewrite.resolvedIssues.length > 0 && (
           <div className="rounded-card bg-shell border border-line p-5 space-y-3">
@@ -184,7 +184,7 @@ export default function RewriteCompare({
           <div className="rounded-card bg-shell border border-line p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h4 className="text-body font-bold text-ink">
-                人民信源底座 · 主流价值语料引用（{citedCorpus.length} 条）
+                权威信源底座 · 主流价值语料引用（{citedCorpus.length} 条）
               </h4>
               <MonoLabel>GROUNDING RAG</MonoLabel>
             </div>

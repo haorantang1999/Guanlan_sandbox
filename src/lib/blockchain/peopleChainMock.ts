@@ -217,9 +217,9 @@ export function verifyAttestation(receipt: AttestationReceipt, payload?: Attesta
 }
 
 /**
- * 人民链 OpenAPI 对接接口（预留，未实现）。
- * 实际对接需以人民数据官方接口文档为准，此函数仅定义标准签名。
+ * 外部存证链 OpenAPI 对接接口（预留，未实现）。
+ * 实际对接需以目标存证平台接口文档为准，此函数仅定义标准签名。
  */
 export async function attestViaPeopleChain(_payload: string, _openApiKey: string): Promise<{ txHash: string }> {
-  throw new Error('人民链 OpenAPI 尚未接入，请以官方接口文档为准');
+  throw new Error('外部存证链 OpenAPI 尚未接入，请以对应平台接口文档为准');
 }

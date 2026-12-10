@@ -130,7 +130,7 @@ export function buildMarkdownReport(data: ExportReportInput): string {
   }
 
   if (data.receipt) {
-    lines.push('## 六、人民链三审三校存证回执与词元账单');
+    lines.push('## 六、可信存证链三审三校回执与词元账单');
     lines.push(`- **一审合规 Hash**：\`${data.receipt.auditHash}\``);
     lines.push(`- **二审压测 Hash**：\`${data.receipt.simulationHash}\``);
     if (data.receipt.rewriteHash) {

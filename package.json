@@ -2,7 +2,7 @@
   "name": "guanlan-sandbox",
   "version": "0.1.0",
   "private": true,
-  "description": "危机公关舆论攻防推演沙盘 — 人民数据 OPC 创业专项赛参赛作品（社会治理与企业服务·企业声誉风险与公众沟通）",
+  "description": "观澜沙盘 — 危机公关事前舆论压力测试与合规定调推演工作台",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

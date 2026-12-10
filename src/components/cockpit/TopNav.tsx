@@ -131,7 +131,7 @@ export default function TopNav({ activeTab, onSelectTab }: TopNavProps) {
             type="button"
             onClick={() => onSelectTab('attest')}
             className="inline-flex items-center gap-2 h-10 px-3.5 rounded-full bg-ink text-ink-inv text-caption font-bold tabular-nums hover:bg-[#262626] transition-colors"
-            title="点击查看词元电表账单与人民链存证"
+            title="点击查看词元电表账单与可信存证"
           >
             <StatusDot tone={busy ? 'signal' : 'ok'} live={busy} />
             <span className="text-ink-3 hidden sm:inline">词元</span>
